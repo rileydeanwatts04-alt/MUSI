@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body{@apply bg-bg text-slate-200 text-sm antialiased;color-scheme:dark}
+input[type=range]{accent-color:#A855F7}
+button,a,label{transition:filter .15s,transform .15s,border-color .15s}button:hover:not(:disabled){filter:brightness(1.15)}button:active:not(:disabled){transform:scale(.97)}:focus-visible{outline:2px solid #A855F7;outline-offset:2px}::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2d3044;border-radius:8px}
+.cosmos{background:radial-gradient(ellipse at 0% 100%,#4c1d9566,transparent 45%),radial-gradient(ellipse at 75% 0%,#3b0764aa,transparent 50%),#0c0818}
+.glass{border:1px solid #3b2a63;border-radius:14px;background:#140f26e6}
+.chip{display:flex;align-items:center;gap:6px;border-radius:8px;background:#2a2047;padding:4px 10px}
+@media print{}.drag{-webkit-app-region:drag}.drag a,.drag button{-webkit-app-region:no-drag}
+:root{--accent:168 85 247}input[type=range]{accent-color:rgb(var(--accent))}
+.mascot{animation:hop .5s ease-out,float 3s .5s ease-in-out infinite}
+@keyframes hop{from{transform:translateY(40px) scale(.7);opacity:0}}
+@keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.mascot{animation:none}}
