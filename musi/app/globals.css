@@ -1,0 +1,5 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body{@apply bg-bg text-slate-200 text-sm antialiased;color-scheme:dark}
+input[type=range]{accent-color:#A855F7}
