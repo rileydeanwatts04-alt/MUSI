@@ -1,0 +1,31 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { db } from "@/lib/supabase";
+
+type User = { id: string; name: string; role: string; banned_until: string | null; created_at: string };
+type Report = { id: string; post: string; reason: string; posts: { body: string } | null };
+export default function LiveAdmin() {
+  const [users, setUsers] = useState<User[]>([]), [reports, setReports] = useState<Report[]>([]), [q, setQ] = useState(""), [note, setNote] = useState("");
+  const load = useCallback(async () => {
+    if (!db) return;
+    setUsers(((await db.from("profiles").select().order("created_at", { ascending: false })).data as User[]) ?? []);
+    setReports(((await db.from("reports").select("id,post,reason,posts(body)").eq("done", false)).data as unknown as Report[]) ?? []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  if (!db) return null;
+  const run = async (p: PromiseLike<{ error: { message: string } | null }>) => { const { error } = await p; setNote(error ? error.message : "Done."); load(); };
+  const set = (u: User, role: string, until: string | null) => { if (confirm(`Change ${u.name}?`)) run(db!.rpc("moderate_user", { target: u.id, new_role: role, until })); };
+  return (
+    <section className="glass space-y-2 p-4"><h2 className="text-lg font-semibold">Registered users ({users.length})</h2>
+      <input aria-label="Search users" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-lg bg-line px-3 py-2" /><p className="text-purple">{note}</p>
+      {users.filter((u) => u.name.toLowerCase().includes(q.toLowerCase())).map((u) => { const banned = !!u.banned_until && new Date(u.banned_until) > new Date(); return (
+        <div key={u.id} className="flex flex-wrap items-center gap-2"><span className="mr-auto">{u.name} · {u.role}{banned && " · banned"} · joined {new Date(u.created_at).toLocaleDateString()}</span>
+          {u.role !== "founder" && <><button className="chip" onClick={() => set(u, u.role === "admin" ? "member" : "admin", u.banned_until)}>{u.role === "admin" ? "Remove admin" : "Make admin"}</button>
+            <button className="chip" onClick={() => set(u, u.role, banned ? null : new Date(Date.now() + 7 * 864e5).toISOString())}>{banned ? "Restore" : "Suspend 7 days"}</button></>}</div>); })}
+      <h3 className="font-semibold">Reports ({reports.length})</h3>
+      {reports.map((r) => <div key={r.id} className="flex flex-wrap gap-2"><span className="mr-auto">“{r.posts?.body}” · {r.reason}</span>
+        <button className="chip !bg-red-700" onClick={async () => { await run(db!.from("posts").update({ removed: true }).eq("id", r.post)); run(db!.from("reports").update({ done: true }).eq("id", r.id)); }}>Remove post</button>
+        <button className="chip" onClick={() => run(db!.from("reports").update({ done: true }).eq("id", r.id))}>Dismiss</button></div>)}
+    </section>
+  );
+}

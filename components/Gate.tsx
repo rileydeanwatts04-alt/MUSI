@@ -1,0 +1,27 @@
+"use client";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import Login from "@/app/(app)/login/page";
+import TermsText from "@/lib/terms";
+import { useAuth } from "@/lib/auth";
+
+// Asks for the terms before the site can be used, and blocks banned accounts.
+export default function Gate() {
+  const path = usePathname(), user = useAuth((s) => s.user), banned = useAuth((s) => s.banned), signOut = useAuth((s) => s.signOut);
+  const [state, setState] = useState<"loading" | "ask" | "ok">("loading"), [agree, setAgree] = useState(false);
+  useEffect(() => { try { setState(localStorage.getItem("musi-terms") === "1" ? "ok" : "ask"); } catch { setState("ask"); } }, []);
+  const until = banned[user], blocked = until !== undefined && (until === 0 || until > Date.now());
+  const accept = () => { try { localStorage.setItem("musi-terms", "1"); } catch {} setState("ok"); };
+  if (state === "loading" || path.startsWith("/terms") || (state === "ok" && !blocked && user)) return null;
+  if (state === "ok" && !user) return <div className="cosmos fixed inset-0 z-[100] overflow-auto p-4"><Login /></div>;
+  return (
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-[#07050e] p-4">
+      <div className="glass flex max-h-[90dvh] w-full max-w-xl flex-col gap-3 p-5">
+        {blocked ? <><h1 className="text-2xl font-bold">Account {until ? "suspended" : "banned"}</h1><p>{until ? `You can return on ${new Date(until).toLocaleDateString()}.` : "This account broke Musi’s rules."}</p><button className="chip w-fit" onClick={signOut}>Sign out</button></>
+          : <><div tabIndex={0} className="min-h-0 overflow-auto"><TermsText /></div>
+            <label className="flex gap-2"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />I have read and agree to the Terms of Service</label>
+            <button disabled={!agree} onClick={accept} className="rounded-lg bg-purple py-2 font-semibold disabled:opacity-40">Enter Musi</button></>}
+      </div>
+    </div>
+  );
+}

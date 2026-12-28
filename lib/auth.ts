@@ -1,0 +1,53 @@
+"use client";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { db } from "./supabase";
+
+// Accounts live in this browser only. Real security needs a server that checks passwords.
+export const FOUNDER = "rileydeanwatts04@gmail.com";
+const FOUNDER_HASH = "669231e12dd2878ab967ebdcc9a9e32cc0430476ff86f218c5be2ff116d10ddc";
+const sha = async (v: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))), (b) => b.toString(16).padStart(2, "0")).join("");
+type Auth = {
+  user: string; accounts: Record<string, string>; admins: string[];
+  banned: Record<string, number>; ban: (email: string, days: number | null) => void;
+  signIn: (email: string, password: string, create: boolean) => Promise<string>;
+  signOut: () => void; toggleAdmin: (email: string) => void;
+};
+export const useAuth = create<Auth>()(persist((set, get) => ({
+  user: "", accounts: {}, admins: [], banned: {},
+  ban: (raw, days) => {
+    const { user, admins, banned } = get(), email = raw.trim().toLowerCase(), staff = user === FOUNDER || admins.includes(user);
+    if (!staff || email === FOUNDER || email === user || (admins.includes(email) && user !== FOUNDER)) return;
+    const next = { ...banned };
+    if (days === null) delete next[email]; else next[email] = days ? Date.now() + days * 864e5 : 0;
+    set({ banned: next });
+  },
+  signIn: async (raw, password, creating) => {
+    const email = raw.trim().toLowerCase();
+    if (db) {
+      const { data, error } = creating ? await db.auth.signUp({ email, password }) : await db.auth.signInWithPassword({ email, password });
+      if (error) return error.message;
+      if (!data.session) return "Check your email to confirm your account, then sign in.";
+      const role = (await db.from("profiles").select("role").eq("id", data.user!.id).single()).data?.role;
+      set({ user: email, admins: role === "admin" ? [email] : [] }); return "";
+    }
+    if (!crypto.subtle) return "Open Musi over https to sign in.";
+    if (email === FOUNDER) {
+      if ((await sha(password.trim())) !== FOUNDER_HASH) return "Wrong founder password.";
+    } else {
+      const hash = await sha(`${email}:${password}`), saved = get().accounts[email];
+      if (creating) {
+        if (saved) return "That account already exists. Sign in instead.";
+        if (password.length < 6) return "Use at least 6 characters.";
+        set({ accounts: { ...get().accounts, [email]: hash } });
+      } else if (saved !== hash) return "Wrong email or password.";
+    }
+    set({ user: email }); return "";
+  },
+  signOut: () => { db?.auth.signOut(); set({ user: "" }); },
+  toggleAdmin: (email) => {
+    const { user, admins } = get();
+    if (user === FOUNDER && email !== FOUNDER) set({ admins: admins.includes(email) ? admins.filter((x) => x !== email) : [...admins, email] });
+  },
+}), { name: "musi-auth" }));
+export const roleOf = (email: string, admins: string[]) => (email === FOUNDER ? "Founder" : admins.includes(email) ? "Admin" : email ? "Member" : "");
