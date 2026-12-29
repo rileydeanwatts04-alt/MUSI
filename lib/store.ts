@@ -20,7 +20,7 @@ type State = {
   reports: { id: string; postId: string; who: string; text: string; reason: string; done?: boolean }[]; hidden: string[]; announcement: string;
   badges: Record<string, string[]>;
   stories: { image: string; at: number }[]; saved: string[]; follows: string[];
-  me: { name: string; bio: string; pronouns?: string; avatar?: string; location?: string };
+  me: { name: string; bio: string; pronouns?: string; avatar?: string; location?: string; tags?: string[] };
   uploads: { id: string; name: string }[]; liked: string[]; comments: Record<string, string[]>;
   startFrom: (name: string, bpm: number, track: { id?: string; name: string; kind: Kind; color: string; length?: number }) => string;
   set: (s: Partial<State>) => void; commit: () => void; undo: () => void; redo: () => void;

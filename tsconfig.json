@@ -36,6 +36,13 @@
  ],
  "exclude": [
   "node_modules",
-  "supabase"
+  "supabase",
+  "musi",
+  "musi 2",
+  "musi 3",
+  "musi 4",
+  "musi 5",
+  "musi web",
+  "musi website"
  ]
 }

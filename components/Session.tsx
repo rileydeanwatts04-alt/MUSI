@@ -11,9 +11,10 @@ export default function Session() {
     const sync = async () => {
       const user = (await db!.auth.getSession()).data.session?.user;
       if (!user) return useAuth.setState({ user: "", admins: [] });
-      const email = user.email!.toLowerCase(), me = (await db!.from("profiles").select("name,role,banned_until").eq("id", user.id).single()).data;
+      const email = user.email!.toLowerCase(), me = (await db!.from("profiles").select("name,role,banned_until,avatar,tags,badges").eq("id", user.id).maybeSingle()).data;
       useAuth.setState({ user: email, admins: me && me.role !== "member" ? [email] : [], banned: me?.banned_until && new Date(me.banned_until) > new Date() ? { [email]: new Date(me.banned_until).getTime() } : {} });
-      if (me) useStudio.setState({ me: { ...useStudio.getState().me, name: me.name } });
+      if (me) useStudio.setState({ me: { ...useStudio.getState().me, name: me.name, avatar: me.avatar || undefined, tags: me.tags ?? [] } });
+      if (me?.badges?.length) useStudio.setState({ badges: { ...useStudio.getState().badges, [me.name || "me"]: me.badges } });
     };
     sync();
     const { data } = db.auth.onAuthStateChange(() => { setTimeout(sync, 0); });
