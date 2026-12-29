@@ -5,7 +5,6 @@ import { db } from "./supabase";
 
 // Accounts live in this browser only. Real security needs a server that checks passwords.
 export const FOUNDER = "rileydeanwatts04@gmail.com";
-const FOUNDER_HASH = "669231e12dd2878ab967ebdcc9a9e32cc0430476ff86f218c5be2ff116d10ddc";
 const sha = async (v: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))), (b) => b.toString(16).padStart(2, "0")).join("");
 type Auth = {
   user: string; accounts: Record<string, string>; admins: string[];
@@ -32,16 +31,12 @@ export const useAuth = create<Auth>()(persist((set, get) => ({
       set({ user: email, admins: role === "admin" ? [email] : [] }); return "";
     }
     if (!crypto.subtle) return "Open Musi over https to sign in.";
-    if (email === FOUNDER) {
-      if ((await sha(password.trim())) !== FOUNDER_HASH) return "Wrong founder password.";
-    } else {
       const hash = await sha(`${email}:${password}`), saved = get().accounts[email];
       if (creating) {
         if (saved) return "That account already exists. Sign in instead.";
         if (password.length < 6) return "Use at least 6 characters.";
         set({ accounts: { ...get().accounts, [email]: hash } });
       } else if (saved !== hash) return "Wrong email or password.";
-    }
     set({ user: email }); return "";
   },
   signOut: () => { db?.auth.signOut(); set({ user: "" }); },

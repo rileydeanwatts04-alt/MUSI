@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import ChangePassword from "@/components/ChangePassword";
 import Link from "next/link";
 import { useStudio, type Prefs } from "@/lib/store";
 
@@ -55,6 +56,7 @@ export default function Settings() {
         <div className="flex flex-wrap gap-2"><button onClick={backup} className="chip">Download backup</button>
           <label className="chip cursor-pointer">Restore backup<input type="file" accept=".json" className="sr-only" onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} /></label>
           <button className="chip !bg-red-700" onClick={() => { if (confirm("Delete all projects and posts on this device?")) { s.set({ projects: [], posts: [], tracks: [], id: "" }); setNote("Deleted."); } }}>Delete my data</button></div></section>
+      <ChangePassword />
     </main>
   );
 }
