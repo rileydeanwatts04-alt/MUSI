@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, Bookmark, Heart, MessageCircle, MoreHorizontal, Pause, Play, Plus, Send, SkipForward, SquarePen, TrendingUp } from "lucide-react";
 import Badges from "@/components/Badges";
+import { db } from "@/lib/supabase";
 import LiveFeed from "@/components/LiveFeed";
 import Avatar from "@/components/Avatar";
 import { NewPost } from "@/components/Posts";
@@ -40,6 +41,11 @@ export default function Community() {
     try { s.set({ stories: [{ image: await squareImage(f, 720), at: Date.now() }, ...mine].slice(0, 5) }); }
     catch { setNote("That picture couldn’t be saved."); }
   };
+  if (db) return (
+    <main className="mx-auto max-w-xl space-y-4 p-5"><h1 className="text-3xl font-bold">Community</h1>
+      {tag && <p>#{tag} <button className="chip inline-flex" onClick={() => setTag("")}>Show all</button></p>}
+      <LiveFeed tag={tag} /></main>
+  );
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-6 p-5 lg:flex-row">
       <section className="min-w-0 flex-1 space-y-4">

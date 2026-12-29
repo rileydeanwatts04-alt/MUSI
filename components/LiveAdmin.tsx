@@ -4,7 +4,9 @@ import { db } from "@/lib/supabase";
 
 type User = { id: string; name: string; role: string; banned_until: string | null; created_at: string };
 type Report = { id: string; post: string; reason: string; posts: { body: string } | null };
-export default function LiveAdmin() {
+export default function LiveAdmin({ founder = false }: { founder?: boolean }) {
+  const [email, setEmail] = useState("");
+  const admin = async (make: boolean) => { const { data, error } = await db!.rpc("set_admin", { member_email: email, make }); setNote(error ? error.message : String(data)); load(); };
   const [users, setUsers] = useState<User[]>([]), [reports, setReports] = useState<Report[]>([]), [q, setQ] = useState(""), [note, setNote] = useState("");
   const load = useCallback(async () => {
     if (!db) return;
@@ -17,6 +19,7 @@ export default function LiveAdmin() {
   const set = (u: User, role: string, until: string | null) => { if (confirm(`Change ${u.name}?`)) run(db!.rpc("moderate_user", { target: u.id, new_role: role, until })); };
   return (
     <section className="glass space-y-2 p-4"><h2 className="text-lg font-semibold">Registered users ({users.length})</h2>
+      {founder && <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); admin(true); }}><input type="email" required aria-label="Admin email" placeholder="Email of new admin" value={email} onChange={(e) => setEmail(e.target.value)} className="min-w-0 flex-1 rounded-lg bg-line px-3 py-2" /><button className="chip !bg-purple">Make admin</button><button type="button" className="chip" onClick={() => admin(false)}>Remove admin</button></form>}
       <input aria-label="Search users" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-lg bg-line px-3 py-2" /><p className="text-purple">{note}</p>
       {users.filter((u) => u.name.toLowerCase().includes(q.toLowerCase())).map((u) => { const banned = !!u.banned_until && new Date(u.banned_until) > new Date(); return (
         <div key={u.id} className="flex flex-wrap items-center gap-2"><span className="mr-auto">{u.name} · {u.role}{banned && " · banned"} · joined {new Date(u.created_at).toLocaleDateString()}</span>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { roleOf, useAuth } from "@/lib/auth";
 import Moderation from "@/components/Moderation";
+import { db } from "@/lib/supabase";
 import LiveAdmin from "@/components/LiveAdmin";
 import SiteAdmin from "@/components/SiteAdmin";
 import BugLog from "@/components/BugLog";
@@ -21,6 +22,10 @@ export default function Admin() {
   );
   const names = Array.from(new Set(["me", ...people, ...Object.keys(badges), who]));
   const mine = badges[who] ?? [];
+  if (db) return (
+    <main className="mx-auto max-w-4xl space-y-4 p-6"><div className="flex justify-between"><h1 className="text-3xl font-bold">Admin panel</h1><span className="chip">{role}</span></div>
+      <LiveAdmin founder={role === "Founder"} /><SiteAdmin /><BugLog /></main>
+  );
   return (
     <main className="mx-auto max-w-4xl space-y-4 p-6">
       <div className="flex justify-between"><h1 className="text-3xl font-bold">Admin panel</h1><span className="chip">{role}</span></div>
@@ -29,8 +34,6 @@ export default function Admin() {
           <input type="email" required aria-label="Make admin" placeholder="Email to make admin" value={email} onChange={(e) => setEmail(e.target.value)} className="min-w-0 flex-1 rounded-lg bg-line px-3 py-2" /><button className="chip !bg-purple">Make admin</button></form>
         {Array.from(new Set([...admins, ...Object.keys(accounts)])).map((x) => <div key={x} className="flex justify-between gap-2"><span className="truncate">{x} · {roleOf(x, admins)}</span><button className="chip" onClick={() => toggleAdmin(x)}>{admins.includes(x) ? "Remove admin" : "Make admin"}</button></div>)}
       </section>}
-      <LiveAdmin />
-      <SiteAdmin />
       <Moderation />
       <h2 className="text-lg font-semibold">Give badges</h2>
       <div className="glass flex flex-wrap gap-3 p-4">

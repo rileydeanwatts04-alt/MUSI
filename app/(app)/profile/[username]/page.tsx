@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import Badges from "@/components/Badges";
+import LiveFeed from "@/components/LiveFeed";
+import { db } from "@/lib/supabase";
 import Avatar from "@/components/Avatar";
 import { NewPost, PostCard } from "@/components/Posts";
 import { squareImage } from "@/lib/image";
@@ -36,7 +38,7 @@ export default function Profile({ params }: { params: { username: string } }) {
       <Badges who={mine ? "me" : name} size="h-20 w-20" />
       <div className="flex flex-wrap gap-2">{["Music Production", "Mixing", "Sound Design", "Melody", "Piano", "Drums"].map((t) => <span key={t} className="rounded-full bg-line px-3 py-1">{t}</span>)}</div>
       <div className="flex gap-6 border-b border-line">{tabs.map((t) => <button key={t} onClick={() => setTab(t)} className={`border-b-2 pb-2 ${tab === t ? "border-purple" : "border-transparent text-slate-400"}`}>{t}</button>)}</div>
-      {tab === "Posts" && (mine ? <div className="mx-auto max-w-xl space-y-4"><NewPost />{s.posts.map((p, i) => <PostCard key={p.id ?? i} post={p} />)}</div> : <p className={card}>No posts yet.</p>)}
+      {tab === "Posts" && (mine ? db ? <LiveFeed mine /> : <div className="mx-auto max-w-xl space-y-4"><NewPost />{s.posts.map((p, i) => <PostCard key={p.id ?? i} post={p} />)}</div> : <p className={card}>No posts yet.</p>)}
       {tab === "Tracks" && <div className="grid gap-3 sm:grid-cols-2">{tracks.map(([n, g, c, bpm]) => (
         <div key={n} className={`${card} flex items-center gap-3`}><button aria-label={`Play ${n}`} onClick={() => preview(c, bpm)} className="rounded-full bg-purple p-3"><Play size={16} /></button><div><b>{n}</b><p className="text-slate-400">{g} · sample</p></div></div>))}</div>}
       {tab === "Projects" && <div className={`${card} space-y-2`}>{mine ? <Projects /> : <p>No public projects.</p>}</div>}
