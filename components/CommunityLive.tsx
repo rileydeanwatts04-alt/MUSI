@@ -37,7 +37,17 @@ export default function CommunityLive({ tag, clear }: { tag: string; clear: () =
           <button className={`chip ${!onlyFollowing ? "ring-2 ring-purple" : ""}`} onClick={() => setOnlyFollowing(false)} aria-pressed={!onlyFollowing}>Everyone</button>
           <button className={`chip ${onlyFollowing ? "ring-2 ring-purple" : ""}`} onClick={() => setOnlyFollowing(true)} aria-pressed={onlyFollowing}>Following</button>
         </div>
-        <div className="flex gap-5 overflow-x-auto pb-1 text-center text-xs">{members.filter((m) => !onlyFollowing || follows.includes(m.id)).map((m) => <Link key={m.id} href={`/profile/${encodeURIComponent(m.name)}`} className="shrink-0"><div className="rounded-full border-2 border-purple p-1 shadow-lg shadow-purple/40"><Avatar src={m.avatar || undefined} name={m.name} className="h-16 w-16 text-xl" /></div><p className="mt-1 w-20 truncate">{m.name}</p>{!!m.tags?.length && <p className="w-20 truncate text-[10px] text-teal">{m.tags.join(" · ")}</p>}{!!m.badges?.length && <div className="mt-0.5 flex justify-center"><Badges list={m.badges} size="h-4 w-4" /></div></Link>)}{onlyFollowing && !members.some((m) => follows.includes(m.id)) && <p className="text-sm text-slate-400">You aren’t following anyone yet. Tap a member to open their profile.</p>}</div></div>
+        <div className="flex gap-5 overflow-x-auto pb-1 text-center text-xs">
+          {members.filter((m) => !onlyFollowing || follows.includes(m.id)).map((m) => (
+            <Link key={m.id} href={`/profile/${encodeURIComponent(m.name)}`} className="shrink-0">
+              <div className="rounded-full border-2 border-purple p-1 shadow-lg shadow-purple/40"><Avatar src={m.avatar || undefined} name={m.name} className="h-16 w-16 text-xl" /></div>
+              <p className="mt-1 w-20 truncate">{m.name}</p>
+              {!!m.tags?.length && <p className="w-20 truncate text-[10px] text-teal">{m.tags.join(" · ")}</p>}
+              {!!m.badges?.length && <div className="mt-0.5 flex justify-center"><Badges list={m.badges} size="h-4 w-4" /></div>}
+            </Link>
+          ))}
+          {onlyFollowing && !members.some((m) => follows.includes(m.id)) && <p className="text-sm text-slate-400">You aren’t following anyone yet. Tap a member to open their profile.</p>}
+        </div>
         {active && <p className="text-lg">{active.startsWith("#") ? active : `#${active}`} <button className="chip inline-flex" onClick={() => { setPicked(""); clear(); }}>Show all</button></p>}
         <LiveFeed tag={active.replace("#", "")} />
       </section>
