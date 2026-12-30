@@ -1,23 +1,32 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { BadgeCheck, Bookmark, Heart, ImagePlus, MessageCircle, MoreHorizontal, Send } from "lucide-react";
 import Avatar from "./Avatar";
 import Badges from "./Badges";
 import { db } from "@/lib/supabase";
 import { squareImage } from "@/lib/image";
 
-type Row = { id: string; author: string; body: string; image: string; created_at: string; profiles: { name: string; role: string; avatar: string; tags: string[]; badges: string[] } | null; likes: { author: string }[]; comments: { id: string; body: string; profiles: { name: string; avatar: string; tags: string[] } | null }[] };
-export default function LiveFeed({ tag = "", mine = false }: { tag?: string; mine?: boolean }) {
-  const [menu, setMenu] = useState(""), [open, setOpen] = useState(""), [saved, setSaved] = useState<string[]>([]);
+type Row = { id: string; author: string; body: string; image: string; created_at: string; profiles: { id: string; name: string; role: string; avatar: string; tags: string[]; badges: string[] } | null; likes: { author: string }[]; comments: { id: string; body: string; author: string; profiles: { name: string; avatar: string; tags: string[] } | null }[] };
+export default function LiveFeed({ tag = "", mine = false, following = false, clearFilter = () => {} }: { tag?: string; mine?: boolean; following?: boolean; clearFilter?: () => void }) {
+  const [menu, setMenu] = useState(""), [open, setOpen] = useState(""), [saved, setSaved] = useState<string[]>([]), [follows, setFollows] = useState<string[]>([]);
   useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem("musi-saved") || "[]")); } catch {} }, []);
   const save = (id: string) => { const n = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id]; setSaved(n); try { localStorage.setItem("musi-saved", JSON.stringify(n)); } catch {} };
   const [rows, setRows] = useState<Row[]>([]), [me, setMe] = useState(""), [text, setText] = useState(""), [image, setImage] = useState(""), [note, setNote] = useState("Loading posts…"), [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!db) return;
+    db.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) return;
+      const { data: f } = await db!.from("follows").select("followed").eq("follower", session.user.id);
+      setFollows((f ?? []).map((x) => x.followed));
+    });
+  }, []);
   const load = useCallback(async () => {
     if (!db) return;
     const user = (await db.auth.getSession()).data.session?.user;
     if (!user) return setNote("Sign in to see and share posts.");
     setMe(user.id);
-    const { data, error } = await db.from("posts").select("id,author,body,image,created_at,profiles!posts_author_fkey(name,role,avatar,tags,badges),likes(author),comments(id,body,profiles(name,avatar,tags))").eq("removed", false).order("created_at", { ascending: false }).limit(50);
+    const { data, error } = await db.from("posts").select("id,author,body,image,created_at,profiles!posts_author_fkey(id,name,role,avatar,tags,badges),likes(author),comments(id,body,author,profiles(name,avatar,tags))").eq("removed", false).order("created_at", { ascending: false }).limit(50);
     if (error) return setNote(`Couldn’t load posts: ${error.message}`);
     setRows(data as unknown as Row[]); setNote(data.length ? "" : "No posts yet. Be the first!");
   }, []);
@@ -29,9 +38,10 @@ export default function LiveFeed({ tag = "", mine = false }: { tag?: string; min
     if (await run(db!.from("posts").insert({ body: text.trim() || "📷", image }))) { setText(""); setImage(""); setNote("Posted!"); }
     setBusy(false);
   };
-  const shown = rows.filter((p) => (!mine || p.author === me) && (!tag || p.body.toLowerCase().includes(`#${tag.toLowerCase()}`)));
+  const shown = rows.filter((p) => (!mine || p.author === me) && (!tag || p.body.toLowerCase().includes(`#${tag.toLowerCase()}`)) && (!following || follows.includes(p.author)));
   return (
     <section className="space-y-3">
+      {following && <p className="text-sm text-slate-400">Showing posts from people you follow. <button className="underline" onClick={clearFilter}>Show everything</button></p>}
       <form onSubmit={share} className="rounded-2xl border border-purple/40 bg-[#120c24] p-4">
         <textarea aria-label="New post" rows={2} maxLength={1000} placeholder="Share something with everyone… add #hashtags" value={text} onChange={(e) => setText(e.target.value)} className="w-full resize-none bg-transparent text-base outline-none" />
         {image && <img src={image} alt="Preview" className="mb-2 w-40 rounded-xl" />}
@@ -39,8 +49,8 @@ export default function LiveFeed({ tag = "", mine = false }: { tag?: string; min
       <p aria-live="polite" className="text-purple">{note}</p>
       {shown.map((p) => { const liked = p.likes.some((l) => l.author === me), who = p.profiles?.name ?? "Member"; return (
         <article key={p.id} className="overflow-hidden rounded-2xl border border-line bg-[#0f0b1c]">
-          <header className="relative flex items-center gap-3 p-4"><Avatar src={p.profiles?.avatar || undefined} name={who} className="h-12 w-12" />
-            <div className="mr-auto"><p className="flex flex-wrap items-center gap-1 font-semibold">{who}<Badges list={p.profiles?.badges} size="h-4 w-4" />{p.profiles?.role !== "member" && <BadgeCheck size={16} className="fill-purple text-black" />}</p><p className="text-xs text-slate-400">{[p.profiles?.tags?.length ? p.profiles.tags.join(" · ") : "", new Date(p.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })].filter(Boolean).join(" — ")}</p></div>
+          <header className="relative flex items-center gap-3 p-4"><Link href={`/profile/${encodeURIComponent(p.profiles?.name ?? "Member")}`}><Avatar src={p.profiles?.avatar || undefined} name={who} className="h-12 w-12" /></Link>
+            <div className="mr-auto"><p className="flex flex-wrap items-center gap-1 font-semibold"><Link href={`/profile/${encodeURIComponent(p.profiles?.name ?? "Member")}`} className="hover:underline">{who}</Link><Badges list={p.profiles?.badges} size="h-4 w-4" />{p.profiles?.role !== "member" && <BadgeCheck size={16} className="fill-purple text-black" />}</p><p className="text-xs text-slate-400">{[p.profiles?.tags?.length ? p.profiles.tags.join(" · ") : "", new Date(p.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })].filter(Boolean).join(" — ")}</p></div>
             <button aria-label="Post options" onClick={() => setMenu(menu === p.id ? "" : p.id)}><MoreHorizontal /></button>
             {menu === p.id && <div className="glass absolute right-4 top-14 z-10 p-3">{p.author === me ? <button className="text-red-400" onClick={() => run(db!.from("posts").delete().eq("id", p.id))}>Delete post</button> : <button onClick={async () => { setMenu(""); if (await run(db!.from("reports").insert({ post: p.id, reason: "Breaks the rules" }))) setNote("Reported to the admins."); }}>Report post</button>}</div>}</header>
           {p.image && <img src={p.image} alt="Post photo" className="max-h-[520px] w-full border-y border-line object-cover" />}
