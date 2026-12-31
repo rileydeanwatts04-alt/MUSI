@@ -3,19 +3,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { Download, Music, Upload } from "lucide-react";
 import { audioType } from "@/lib/genres";
+import { dropSong, LONG, NORMAL, putSong } from "@/lib/audio";
+import { usePremium } from "@/lib/premium";
 import { db } from "@/lib/supabase";
 
 // Our studio partner: make the song in Tunio, then post it to Musi from here.
 export default function Tunio() {
   const [file, setFile] = useState<File | null>(null), [text, setText] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
-  const pick = (f: File) => { setDone(false); if (!audioType(f.name)) return setNote("Save your song from Tunio as an MP3 or WAV, then pick that file."); if (f.size > 10 * 1024 * 1024) return setNote("That’s over 10 MB. Save it from Tunio as an MP3 instead."); setNote(""); setFile(f); };
+  const long = usePremium((s) => s.tier === "artist");
+  const pick = (f: File) => { setDone(false); if (!audioType(f.name)) return setNote("Save your song from Tunio as an MP3 or WAV, then pick that file."); if (f.size > (long ? LONG : NORMAL)) return setNote(long ? "That’s over 50 MB. Save it from Tunio as an MP3 instead." : "That’s over 10 MB. Save it from Tunio as an MP3, or get up to 50 MB with musi+ Artist."); setNote(""); setFile(f); };
   const post = async (e: React.FormEvent) => {
     e.preventDefault(); if (!file) return; setBusy(true); setNote("Uploading…");
-    const me = (await db!.auth.getSession()).data.session?.user.id, [ext, type] = audioType(file.name), path = `${me}/${crypto.randomUUID()}.${ext}`;
+    const me = (await db!.auth.getSession()).data.session?.user.id, [ext, type] = audioType(file.name);
     if (!me) { setBusy(false); return setNote("Sign in to share your song."); }
-    const up = await db!.storage.from("clips").upload(path, file, { contentType: type }); if (up.error) { setBusy(false); return setNote(`Your song didn’t upload: ${up.error.message}`); }
+    const { path, ...up } = await putSong(me, file, ext, type); if (up.error) { setBusy(false); return setNote(`Your song didn’t upload: ${up.error.message}`); }
     const { error } = await db!.from("posts").insert({ body: text.trim() || "🎵", audio: path, kind: "post" }); setBusy(false);
-    if (error) { await db!.storage.from("clips").remove([path]); return setNote(error.message); } setFile(null); setText(""); setNote(""); setDone(true);
+    if (error) { await dropSong(path); return setNote(error.message); } setFile(null); setText(""); setNote(""); setDone(true);
   };
   return (
     <section aria-labelledby="tunio" className="space-y-5 rounded-[32px] bg-gradient-to-br from-[#5b21b6] via-[#3b1a78] to-[#160c2b] p-6 sm:p-9">

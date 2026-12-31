@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "4.7", title: "musi+", changes: ["musi+ and musi+ Artist memberships, with an animated badge", "Profile themes, name colours, chat bubbles, stickers and moving backgrounds", "Stats for visits, plays, followers, posts and gigs", "Artist Spotlight on Discover, picked by the Musi team", "Everyone can pin a post to their profile", "Admins can give memberships to members for free"] },
   { version: "4.6", title: "Musi’s own profile", changes: ["Admins can change the official Musi photo, banner, bio and location"] },
   { version: "4.5", title: "Tunio is our studio", changes: ["The Studio page is now all about Tunio: download it, make your song, upload it here", "Collabs share song files: upload a version, listen, download, or post it with credits", "Library shows your songs and saved posts", "Musi’s own studio and presets have gone. Old recordings are in your Library to download"] },
   { version: "4.4", title: "More looks", changes: ["Dark, Pitch black, Slate, Forest, Rose, Ember and Northern lights backgrounds", "Four more accent colours", "Nebula has gone"] },

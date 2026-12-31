@@ -7,10 +7,11 @@ import { roleOf, useAuth } from "@/lib/auth";
 import Mascot from "@/components/Mascot";
 import Avatar from "@/components/Avatar";
 import { db } from "@/lib/supabase";
+import { usePremium } from "@/lib/premium";
 import { lookOf } from "@/lib/looks";
 import { useStudio } from "@/lib/store";
 import { AudioLines, Compass, MessagesSquare, Radio, Bell, Crown, Folder, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
-const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
+const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Crown, "musi+", "/premium"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
 const quiet: string[] = ["Ideas", "Settings", "Support", "Patch notes"];
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -33,9 +34,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     check(); const t = setInterval(check, 60000); addEventListener("musi-read", clear);
     return () => { clearInterval(t); removeEventListener("musi-read", clear); };
   }, [user]);
-  const pro = () => alert("Musi Pro isn’t available yet.");
+  const plus = usePremium((s) => s.tier), wear = usePremium((s) => s.style);
   return (
-    <div className="cosmos relative flex h-dvh overflow-hidden" style={ready && bg ? { background: bg } : undefined}>
+    <div className={`cosmos relative flex h-dvh overflow-hidden ${wear?.look ? `look-${wear.look}` : ""}`} style={ready && bg && !wear?.look ? { background: bg } : undefined}>
       <aside className="hidden w-[76px] shrink-0 flex-col overflow-y-auto border-r border-white/5 px-3 pb-4 pt-7 md:flex lg:w-60">
         <Link href="/home" className="drag mb-7 flex justify-center lg:justify-start lg:px-3"><img src="/wordmark.png" alt="Musi" className="w-12 lg:w-32" /></Link>
         {[nav.filter(([, l]) => !quiet.includes(l)), nav.filter(([, l]) => quiet.includes(l))].map((group, i) => <nav key={i} aria-label={i ? "More" : "Main"} className={`flex flex-col gap-1 ${i ? "mt-auto pt-6" : ""}`}>{group.map(([Icon, label, href]) => { const on = path.startsWith(href); return (
@@ -44,10 +45,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="drag flex items-center gap-2 px-4 pt-4 sm:gap-4 md:px-6">
           <form role="search" className="flex min-w-0 flex-1 items-center gap-3 rounded-full bg-white/[.07] px-5 focus-within:bg-white/10 md:max-w-lg" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`); }}><Search size={18} className="shrink-0 text-slate-400" /><input type="search" aria-label="Search Musi" placeholder="Search people, posts, gigs…" value={q} onChange={(e) => setQ(e.target.value)} className="w-full min-w-0 bg-transparent outline-none" /></form>
-          <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} className="relative ml-auto shrink-0 p-2"><Bell size={20} />{!!unread && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-pink-600 px-1 text-[11px] font-bold">{unread > 99 ? "99+" : unread}</span>}</Link>
+          <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} className="relative ml-auto shrink-0 p-2"><Bell size={20} className={wear?.bell ? `bell-${wear.bell}` : ""} />{!!unread && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-pink-600 px-1 text-[11px] font-bold">{unread > 99 ? "99+" : unread}</span>}</Link>
           <Link href="/profile" className="flex shrink-0 items-center gap-2">{ready && <><Avatar src={me.avatar} name={me.name || "You"} /><span className="hidden md:inline">{me.name || "You"}</span></>}</Link>
           <Link href="/login" className="chip hidden shrink-0 sm:flex">{ready && user ? roleOf(user, admins) : "Sign in"}</Link>
-          <button onClick={pro} className="chip hidden shrink-0 !bg-purple !px-4 lg:flex !py-2"><Crown size={16} />Upgrade</button>
+          <Link href="/premium" className="chip hidden shrink-0 !bg-purple !px-4 !py-2 lg:flex"><Crown size={16} />{plus === "artist" ? "musi+ Artist" : plus ? "musi+" : "Upgrade"}</Link>
         </header>
         {ready && announcement && <p role="status" className="glass mx-3 mt-2 px-4 py-2">📣 {announcement}</p>}
         <div className="min-h-0 flex-1 overflow-auto">{ready && children}<footer className="p-4 text-center text-xs text-slate-400">Musi – Made for Musicians · <a className="underline" href="https://www.tiktok.com/@musiformusicians" target="_blank" rel="noopener noreferrer">TikTok @musiformusicians</a> · musisupport@gmail.com</footer></div>

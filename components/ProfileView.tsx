@@ -11,7 +11,10 @@ import { PROFILE_TAGS } from "@/lib/badges";
 import { bannerImage, squareImage } from "@/lib/image";
 import { useStudio } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
+import { Lock, Star } from "lucide-react";
+import { themeStyle, tint, track, usePremium, type Item, type Style } from "@/lib/premium";
 
+type Extras = { tier?: string; style?: Partial<Style> | null; portfolio?: { headline: string; releases: Item[]; wins: Item[]; links: Item[] } | null; pins?: string[]; locked?: number; spotlight?: string | null };
 type P = { id: string; name: string; role: string; official?: boolean; avatar: string; banner?: string; tags: string[]; badges: string[]; bio: string; pronouns: string; location: string };
 const card = "rounded-3xl border border-white/[.07] bg-[#15111e] p-4", field = "w-full rounded-lg bg-line px-3 py-2";
 
@@ -20,6 +23,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
   const [me, setMe] = useState(""), [p, setP] = useState<P | null>(), [draft, setDraft] = useState<P | null>(null);
   const [counts, setCounts] = useState([0, 0, 0]), [follow, setFollow] = useState(false), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
   const [flag, setFlag] = useState<Flag | null>(null), [streak, setStreak] = useState(0);
+  const [x, setX] = useState<Extras>({}), saved = usePremium((s) => s.style);
   const staff = useAuth((s) => !!s.user && s.admins.includes(s.user));
   const load = useCallback(async () => {
     if (!db) return setP(null);
@@ -31,10 +35,11 @@ export default function ProfileView({ id = "" }: { id?: string }) {
     setP(data as P | null);
     const n = async (table: string, column: string) => (await db!.from(table).select("*", { count: "exact", head: true }).eq(column, who)).count ?? 0;
     setCounts(await Promise.all([n("posts", "author"), n("follows", "followed"), n("follows", "follower")]));
+    db.rpc("profile_extras", { who }).then(({ data: d }) => setX((d as Extras) ?? {})); if (uid && uid !== who) track("visit", [who]);
     db.rpc("practice_streak", { who }).then(({ data: d }) => setStreak(Number(d) || 0));
     if (uid && uid !== who) setFollow(!!(await db.from("follows").select("followed").match({ follower: uid, followed: who }).maybeSingle()).data);
   }, [id]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); addEventListener("musi-pins", load); return () => removeEventListener("musi-pins", load); }, [load, saved]);
 
   if (p === undefined) return <p className="p-6">Loading profile…</p>;
   if (!p) return <main className="mx-auto max-w-xl space-y-3 p-6 text-center"><img src="/mascot/think.svg" alt="" className="mx-auto h-32" /><p>{note || "We couldn’t find that profile."}</p><Link href="/community" className="chip mx-auto w-fit !bg-purple">Back to Community</Link></main>;
@@ -71,17 +76,18 @@ export default function ProfileView({ id = "" }: { id?: string }) {
   };
   return (
     <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-      <section className="overflow-hidden rounded-3xl border border-white/[.07] bg-[#15111e]">
-        <div className="relative aspect-[3/1] max-h-64 w-full bg-cover bg-center" style={{ backgroundImage: `linear-gradient(#0000 55%,#15111e),url(${p.banner || "/art/purple.jpg"})` }}>{edit && <div className="absolute right-3 top-3 flex gap-2"><label className="chip cursor-pointer !bg-black/60">{p.banner ? "Change banner" : "Add a banner"}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { await save({ banner: await bannerImage(f) }); } catch { setNote("Try a JPG or PNG picture."); } }} /></label>{p.banner && <button disabled={busy} className="chip !bg-black/60" onClick={() => save({ banner: "" })}>Remove</button>}</div>}</div>
+      <section className={`th overflow-hidden rounded-3xl border border-white/[.07] ${x.style?.theme ? "" : "bg-[#15111e]"}`}>{x.style?.theme && <div className={`th-bg t-${x.style.theme}`} style={themeStyle(x.style)} />}
+        <div className="relative aspect-[3/1] max-h-64 w-full bg-cover bg-center" style={{ backgroundImage: `${x.style?.theme ? "" : "linear-gradient(#0000 55%,#15111e),"}url(${p.banner || "/art/purple.jpg"})` }}>{edit && <div className="absolute right-3 top-3 flex gap-2"><label className="chip cursor-pointer !bg-black/60">{p.banner ? "Change banner" : "Add a banner"}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { await save({ banner: await bannerImage(f) }); } catch { setNote("Try a JPG or PNG picture."); } }} /></label>{p.banner && <button disabled={busy} className="chip !bg-black/60" onClick={() => save({ banner: "" })}>Remove</button>}</div>}</div>
         <div className="relative -mt-14 flex flex-wrap items-end gap-x-4 gap-y-2 px-5 pb-5">
-          <div className="text-center"><Avatar src={p.avatar || undefined} name={p.name} className="h-28 w-28 text-4xl" />
+          <div className="text-center"><span className={`fr ${x.style?.frame ? `fr-${x.style.frame}` : ""}`}><Avatar src={p.avatar || undefined} name={p.name} className="h-28 w-28 text-4xl" /></span>
             {edit && <label className="mt-2 block cursor-pointer text-teal">Change photo<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { await save({ avatar: await squareImage(f, 256) }); } catch { setNote("Try a JPG or PNG picture."); } }} /></label>}
             {musi && p.avatar.startsWith("data:image/jpeg") && <button disabled={busy} className="text-xs text-slate-400 underline" onClick={() => save({ avatar: "" })}>Use the Musi logo</button>}</div>
           <div className="mr-auto min-w-[180px] flex-1 sm:pt-14">
-            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold sm:text-3xl">{p.name}{p.pronouns && <span className="text-sm font-normal text-slate-400">{p.pronouns}</span>}</h1>
+            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold sm:text-3xl"><span className={x.style?.font ? `f-${x.style.font}` : ""} style={{ color: tint(x.style) }}>{p.name}</span>{p.pronouns && <span className="text-sm font-normal text-slate-400">{p.pronouns}</span>}</h1>
             {p.location && <p className="text-slate-400">{p.location}</p>}
             <p className="mt-1 flex flex-wrap gap-x-4 text-slate-300">{["posts", "followers", "following"].map((l, i) => <span key={l}><b className="text-white">{counts[i]}</b> {l}</span>)}{streak > 1 && <span className="text-amber-300">🔥 {streak}-day practice streak</span>}</p></div>
           {edit && !draft && <button className="rounded-full border border-purple px-5 py-2 font-semibold" onClick={() => { setNote(""); setDraft(p); }}>Edit profile</button>}
+          {mine && <Link href="/premium?tab=Make%20it%20yours" className="rounded-full bg-white/10 px-5 py-2 font-semibold">Themes</Link>}
           {!mine && !!me && <button disabled={busy} aria-pressed={follow} className={`rounded-full border border-purple px-6 py-2 font-semibold ${follow ? "" : "bg-purple"}`} onClick={toggleFollow}>{follow ? "Following" : "Follow"}</button>}
           {!mine && !!me && !p.official && <div className="flex gap-3 pb-2 text-sm text-slate-400"><button className="underline" onClick={async () => { const n = await block(p.id, p.name); if (n) { setNote(n); setFollow(false); } }}>Block</button><button className="underline" onClick={() => setFlag({ kind: "person", id: p.id, name: p.name })}>Report</button></div>}
         </div>
@@ -96,11 +102,18 @@ export default function ProfileView({ id = "" }: { id?: string }) {
           <p aria-live="polite" className="text-teal">{note}</p>
           {mine ? <div className="flex flex-wrap items-center gap-2"><span className="text-slate-400">I am a:</span>{PROFILE_TAGS.map((t) => { const on = p.tags.includes(t); return <button key={t} disabled={busy} aria-pressed={on} onClick={() => save({ tags: on ? p.tags.filter((x) => x !== t) : [...p.tags, t] })} className={`chip ${on ? "ring-2 ring-teal" : ""}`}>{t}</button>; })}</div>
             : !!p.tags.length && <p className="text-teal">{p.tags.join(" · ")}</p>}
-          <Badges list={p.badges} role={p.role} official={p.official} full />
+          <Badges list={p.badges} role={p.role} official={p.official} plus={p.official ? "" : x.tier} full />
+          {x.spotlight && <Link href="/discover?tab=spotlight" className="flex w-fit items-center gap-2 rounded-full bg-amber-300/15 px-4 py-2 font-semibold text-amber-200"><Star size={16} className="fill-amber-300 text-amber-300" />Artist Spotlight, {x.spotlight}</Link>}
         </div>
       </section>
+      {x.portfolio && <section className={`${card} space-y-4 !p-5`}><h2 className="text-lg font-semibold">{x.portfolio.headline || "Portfolio"}</h2>
+        {!!x.portfolio.releases.length && <div><h3 className="mb-2 font-semibold text-slate-300">Releases</h3><ul className="grid gap-2 sm:grid-cols-2">{x.portfolio.releases.map((r, i) => <li key={i} className="flex items-center gap-3 rounded-2xl bg-line/60 px-4 py-3"><span className="min-w-0 flex-1 break-words"><b>{r.title}</b><small className="block text-slate-400">{[r.kind, r.year].filter(Boolean).join(" · ")}</small></span>{r.url && <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="chip" aria-label={`Open ${r.title}`}>Open</a>}</li>)}</ul></div>}
+        {!!x.portfolio.wins.length && <div><h3 className="mb-2 font-semibold text-slate-300">Achievements</h3><ul className="space-y-1.5">{x.portfolio.wins.map((r, i) => <li key={i} className="flex gap-2"><Star size={16} className="mt-0.5 shrink-0 text-amber-300" aria-hidden /><span className="break-words">{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">{r.title}</a> : r.title}{r.year && <span className="text-slate-400"> · {r.year}</span>}</span></li>)}</ul></div>}
+        {!!x.portfolio.links.length && <div className="flex flex-wrap gap-2">{x.portfolio.links.map((r, i) => <a key={i} href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="chip !bg-purple/40">{r.title}</a>)}</div>}</section>}
       <Roadmap who={p.id} mine={mine} />
       {flag && <Report item={flag} onClose={(n) => { setFlag(null); setNote(n); }} />}
+      {!!x.pins?.length && <LiveFeed pins={x.pins} by={p.id} compose={false} />}
+      {!!x.locked && <Link href="/premium" className={`${card} flex items-center gap-3`}><Lock className="text-purple" /><span className="mr-auto">{p.name} has {x.locked} {x.locked === 1 ? "post" : "posts"} for musi+ members</span><span className="chip !bg-purple">See musi+</span></Link>}
       <LiveFeed key={musi ? p.avatar : "feed"} by={p.id} compose={mine} />
     </main>
   );

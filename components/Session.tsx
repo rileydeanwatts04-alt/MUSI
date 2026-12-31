@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { db } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useStudio } from "@/lib/store";
+import { clearPremium, usePremium } from "@/lib/premium";
 
 // The real Supabase session decides who is signed in and what their role is.
 export default function Session() {
@@ -10,7 +11,8 @@ export default function Session() {
     if (!db) return;
     const sync = async () => {
       const user = (await db!.auth.getSession()).data.session?.user;
-      if (!user) return useAuth.setState({ user: "", admins: [] });
+      if (!user) { clearPremium(); return useAuth.setState({ user: "", admins: [] }); }
+      usePremium.getState().load();
       const email = user.email!.toLowerCase(), { data: me, error } = await db!.from("profiles").select("name,role,banned_until,avatar,tags,badges,bio,pronouns,location").eq("id", user.id).maybeSingle();
       if (error) return;
       if (!me) return useAuth.setState({ user: email, admins: [] });

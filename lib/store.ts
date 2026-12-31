@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 export type Post = { id?: string; text: string; image?: string; likes: number };
-export type Prefs = { accent: string; bg?: string };
+export type Prefs = { accent: string; bg?: string; autoplay?: boolean };
 // Projects come from Musi's old studio. They are kept on this computer so nothing is lost, and can be backed up in Settings.
 export type Project = { id: string; name: string; tracks: { id: string; name: string; kind: string; regions: { buf?: string }[] }[] };
 type State = {

@@ -1,20 +1,20 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { NORMAL } from "@/lib/audio";
 import { Mic, Music, Square, Trash2 } from "lucide-react";
 
 const TYPES: Record<string, string> = { "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/wav": "wav", "audio/x-wav": "wav", "audio/webm": "webm", "audio/ogg": "ogg" };
-const MAX = 10 * 1024 * 1024;
 export type Clip = { blob: Blob; type: string; ext: string; url: string };
 
 // Record a clip or choose a file. The parent uploads it when the post is sent.
-export default function ClipRecorder({ clip, onClip, onNote }: { clip: Clip | null; onClip: (c: Clip | null) => void; onNote: (t: string) => void }) {
+export default function ClipRecorder({ clip, onClip, onNote, max = NORMAL }: { max?: number; clip: Clip | null; onClip: (c: Clip | null) => void; onNote: (t: string) => void }) {
   const rec = useRef<MediaRecorder | null>(null), [seconds, setSeconds] = useState(-1);
   useEffect(() => { if (seconds < 0) return; if (seconds >= 120) { rec.current?.stop(); return; } const t = setTimeout(() => setSeconds(seconds + 1), 1000); return () => clearTimeout(t); }, [seconds]);
   useEffect(() => () => { if (rec.current?.state === "recording") rec.current.stop(); }, []);
   const accept = (blob: Blob) => {
     const type = blob.type.split(";")[0].replace("video/", "audio/").replace("audio/mp3", "audio/mpeg"), ext = TYPES[type];
     if (!ext) return onNote("Use an MP3, M4A, WAV or OGG file.");
-    if (blob.size > MAX) return onNote("Clips can be up to 10 MB. Try an MP3.");
+    if (blob.size > max) return onNote(max > 2e7 ? "Songs can be up to 50 MB. Try an MP3." : "Songs can be up to 10 MB. Try an MP3, or get up to 50 MB with musi+ Artist.");
     if (clip) URL.revokeObjectURL(clip.url);
     onNote(""); onClip({ blob, type, ext, url: URL.createObjectURL(blob) });
   };

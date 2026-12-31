@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { track } from "@/lib/premium";
 import { Calendar, Filter, Heart, MapPin, Music, Search, Star, Ticket } from "lucide-react";
 import GigMap from "@/components/GigMap";
 import { find, savedSpot, saveSpot } from "@/lib/where";
@@ -38,7 +39,10 @@ export default function Gigs() {
     setRegion("Nearby"); setNote("Finding gigs near you…");
     try { const at = await find(); setHere(at); saveSpot(at); setNote(""); } catch { const at = savedSpot(); if (at) { setHere(at); setNote(""); } else { setRegion("Global"); setNote("Press “My location” on the map and type your town. Then Nearby will work."); } }
   };
-  const fav = (id: string) => { const next = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id]; setFavs(next); try { localStorage.setItem("musi-favs", JSON.stringify(next)); } catch {} };
+  // Counts a gig as seen once half of it has been on screen.
+  const list = useRef<HTMLDivElement>(null), seen = useRef(new Set<string>()), key = shown.map((g) => g.id).join();
+  useEffect(() => { if (!db) return; const o = new IntersectionObserver((all) => { const fresh = all.filter((e) => e.isIntersecting).map((e) => (e.target as HTMLElement).dataset.gig!).filter((x) => !seen.current.has(x)); fresh.forEach((x) => seen.current.add(x)); track("gig_view", fresh.slice(0, 50)); }, { threshold: 0.5 }); list.current?.querySelectorAll("[data-gig]").forEach((x) => o.observe(x)); return () => o.disconnect(); }, [key]);
+  const fav = (id: string) => { if (!favs.includes(id)) track("gig_save", [id]); const next = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id]; setFavs(next); try { localStorage.setItem("musi-favs", JSON.stringify(next)); } catch {} };
   const add = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget), file = form.get("image") as File; form.delete("image");
@@ -71,13 +75,13 @@ export default function Gigs() {
         <label>Poster<input name="image" type="file" accept="image/*" className={field} /></label>
         <button className="rounded-lg bg-purple py-2 font-bold sm:col-span-2">Publish gig</button></form>}
       <div className="grid gap-4 xl:grid-cols-[1fr_270px]">
-        <div className="min-w-0 space-y-4">
+        <div ref={list} className="min-w-0 space-y-4">
           <div className="flex gap-2"><button className={pill(region === "Global")} onClick={() => setRegion("Global")}>🌐 Global</button><button className={pill(region === "UK")} onClick={() => setRegion("UK")}>🇬🇧 UK</button><button className={pill(region === "Nearby")} onClick={nearby}>📍 Nearby</button></div>
           <GigMap onSpot={setHere} center={region === "Nearby" && here ? here : region === "UK" ? [54, -3] : [30, 0]} zoom={region === "Nearby" && here ? 10 : region === "UK" ? 5 : 2}
             pins={shown.flatMap((g) => { const p = place(g); return p ? [{ at: p, title: g.title, label: `${g.venue}, ${g.town} · ${new Date(g.starts_at).toLocaleDateString()} ${money(g.price)}` }] : []; })} />
           <h2 className="flex items-center gap-2 text-lg font-bold"><Star /><a href="/tickets" className="chip order-last ml-auto">My Tickets</a>Upcoming Gigs {region === "Nearby" && "Near You"}</h2>
           {!shown.length && <div className={`${box} space-y-2 p-5 text-center`}><p className="text-lg font-bold">Not finding what you’re looking for?</p><p>Explore even more live music events on Ticketmaster.</p><a href="https://www.ticketmaster.co.uk" target="_blank" rel="noopener noreferrer" className="chip mx-auto w-fit !bg-blue-600">Ticketmaster ↗</a></div>}
-          {shown.map((g) => <article key={g.id} className={`${box} flex flex-wrap items-center gap-4 p-3`}>
+          {shown.map((g) => <article key={g.id} data-gig={g.id} className={`${box} flex flex-wrap items-center gap-4 p-3`}>
             <div className="h-24 w-32 rounded-xl bg-cover bg-center" style={{ backgroundImage: `url(${g.poster || "/art/purple.jpg"})` }} />
             <div className="mr-auto space-y-1"><b className="text-lg">{g.title}</b>{g.example && <span className="ml-2 rounded-full bg-slate-700 px-2 text-xs">Example</span>}{g.artist && <p className="text-purple">{g.artist}</p>}<p className="flex gap-2"><MapPin size={16} />{g.venue}, {g.address && `${g.address}, `}{g.town}</p><p className="flex gap-2"><Calendar size={16} />{new Date(g.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</p>{g.description && <p className="max-w-md text-slate-300">{g.description}</p>}</div>
             <span className="rounded-full bg-purple/30 px-3 py-1 text-xs">{state(g) === "Live Now" ? "Live now" : `Live in ${Math.ceil((new Date(g.starts_at).getTime() - Date.now()) / 864e5)} days`}</span>
@@ -86,7 +90,7 @@ export default function Gigs() {
             {db && !g.example && g.status === "approved" && g.price.toLowerCase() === "free" && <button className="chip !bg-purple" onClick={() => ticket(db!.rpc("claim_ticket", { g: g.id }))}>Get free ticket</button>}
             {db && g.status === "approved" && g.author === me && <button className="chip" onClick={() => { const guest = prompt("Guest’s Musi account email"); if (guest) ticket(db!.rpc("issue_ticket", { g: g.id, guest })); }}>Give a ticket</button>}
             <button aria-label={`Favourite ${g.title}`} aria-pressed={favs.includes(g.id)} onClick={() => fav(g.id)}><Heart className={favs.includes(g.id) ? "fill-pink-500 text-pink-500" : "text-purple"} /></button>
-            {g.link.startsWith("https://") && <a href={g.link} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-purple px-4 py-2">Get Tickets →</a>}
+            {g.link.startsWith("https://") && <a href={g.link} onClick={() => track("gig_ticket", [g.id])} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-purple px-4 py-2">Get Tickets →</a>}
             {!g.example && (!db || g.author === me) && <button onClick={() => remove(g.id)} className="text-red-400">Delete</button>}</article>)}
         </div>
         <aside className="space-y-4">

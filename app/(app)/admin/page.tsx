@@ -11,6 +11,7 @@ import PublishUpdate from "@/components/PublishUpdate";
 import Database from "@/components/Database";
 import MusiAccount from "@/components/MusiAccount";
 import { Badge } from "@/components/Badges";
+import AdminPremium from "@/components/premium/AdminPremium";
 import Inbox from "@/components/Inbox";
 import SafetyAdmin from "@/components/SafetyAdmin";
 import BugLog from "@/components/BugLog";
@@ -31,7 +32,7 @@ export default function Admin() {
   const mine = badges[who] ?? [];
   if (db) return (
     <main className="mx-auto max-w-4xl space-y-4 p-6"><div className="flex justify-between"><h1 className="text-3xl font-bold">Admin panel</h1><span className="chip">{role}</span></div>
-      <Inbox /><MusiAccount /><SafetyAdmin /><LiveAdmin founder={role === "Founder"} />{role === "Founder" && <PublishUpdate />}<IdeasAdmin /><SiteAdmin /><Database founder={role === "Founder"} /><BugLog /></main>
+      <Inbox /><MusiAccount /><AdminPremium founder={role === "Founder"} /><SafetyAdmin /><LiveAdmin founder={role === "Founder"} />{role === "Founder" && <PublishUpdate />}<IdeasAdmin /><SiteAdmin /><Database founder={role === "Founder"} /><BugLog /></main>
   );
   return (
     <main className="mx-auto max-w-4xl space-y-4 p-6">
