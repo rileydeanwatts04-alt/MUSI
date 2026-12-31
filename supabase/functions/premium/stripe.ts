@@ -1,6 +1,10 @@
 // Shared by the premium and stripe-webhook functions. Talks to Stripe and saves what Stripe says, never what the app says.
 export const URL_ = Deno.env.get("SUPABASE_URL") ?? "", SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-export const key = () => (Deno.env.get("STRIPE_SECRET_KEY") ?? "").trim();
+let now = "";
+export const key = () => now;
+export const useKey = (k: string) => { now = k; };
+// The key saved from the admin panel comes first, then the STRIPE_SECRET_KEY secret. Read again for every request.
+export const loadKey = async () => { now = ((await rest("POST", "rpc/stripe_key", {})) ?? Deno.env.get("STRIPE_SECRET_KEY") ?? "").trim(); };
 export const isLive = () => /^(sk|rk)_live_/.test(key());
 // deno-lint-ignore no-explicit-any
 export type Any = any;

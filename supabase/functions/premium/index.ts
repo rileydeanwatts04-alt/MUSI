@@ -1,6 +1,6 @@
 // musi+ memberships. The app asks for things here; only Stripe's own answers unlock anything.
-// Needs one secret, STRIPE_SECRET_KEY. The founder then presses "Connect" in the admin panel, which sets up the webhook.
-import { type Any, isLive, key, PRODUCT, rest, save, SERVICE, stripe, URL_ } from "./stripe.ts";
+// The founder saves the Stripe key in the admin panel (or as the secret STRIPE_SECRET_KEY). Connecting also sets up the webhook.
+import { type Any, isLive, key, loadKey, PRODUCT, rest, save, SERVICE, stripe, URL_, useKey } from "./stripe.ts";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info" };
 const reply = (body: Any, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 class Say extends Error {} // A message that is fine to show the person.
@@ -67,6 +67,19 @@ const jobs: Record<string, (user: Any, b: Any, role: string) => Promise<Any>> = 
     conf ??= await stripe("POST", "billing_portal/configurations", { business_profile: { headline: "Musi memberships" }, features: { payment_method_update: { enabled: true }, invoice_history: { enabled: true } }, metadata: { app: "musi" } });
     return { url: (await stripe("POST", "billing_portal/sessions", { customer: c, configuration: conf.id, return_url: `${URL_}/functions/v1/premium-done?card=1` })).url };
   },
+  // The founder pastes the key in the admin panel. It is tried first and only kept if everything works. It is never sent back.
+  async setkey(u, b, role) {
+    if (role !== "founder") throw new Say("Only the founder can connect payments.");
+    const k = typeof b.key === "string" ? b.key.trim() : "";
+    if (/^pk_/.test(k)) throw new Say("That’s the publishable key. You need the one called Secret key, which starts sk_live_.");
+    if (/^rk_/.test(k)) throw new Say("That’s a restricted key. You need the one called Secret key, which starts sk_live_.");
+    if (/^mk_/.test(k)) throw new Say("That’s an ID, not the key. You need the Secret key, which starts sk_live_.");
+    if (!/^sk_(live|test)_[A-Za-z0-9]{16,250}$/.test(k)) throw new Say("That doesn’t look right. Copy the whole Secret key. It starts sk_live_.");
+    useKey(k); let a: Any;
+    try { a = await stripe("GET", "account"); } catch (e) { if ((e as Any).status === 401) throw new Say("Stripe says that key doesn’t work. It may have been deleted. Copy a new one from Stripe."); throw e; }
+    await jobs.connect(u, b, role); await rest("POST", "rpc/stripe_key", { fresh: k });
+    return { ok: true, live: isLive(), charges: !!a.charges_enabled, payouts: !!a.payouts_enabled };
+  },
   async connect(_u, _b, role) {
     if (role !== "founder") throw new Say("Only the founder can connect payments.");
     for (const h of (await stripe("GET", "webhook_endpoints", { limit: 100 })).data) if (h.url === HOOK) await stripe("DELETE", `webhook_endpoints/${h.id}`);
@@ -83,10 +96,10 @@ export async function handle(req: Request): Promise<Response> {
     if (!who.ok) return reply({ error: "Sign in first." }, 401);
     const user = await who.json(), b = await req.json().catch(() => ({})), [me] = await rest("GET", `profiles?id=eq.${user.id}&select=role`);
     if (!me) return reply({ error: "Sign in first." }, 401);
-    const hook = !!key() && !!(await rest("POST", "rpc/hook_secret", {}));
+    await loadKey(); const hook = !!key() && !!(await rest("POST", "rpc/hook_secret", {}));
     if (b.do === "status") return reply({ ready: hook, ...(me.role === "founder" ? { key: !!key(), hook, live: isLive() } : {}) });
     if (!Object.hasOwn(jobs, b.do)) return reply({ error: "Unknown request." }, 400);
-    if (!key() || (!hook && b.do !== "connect")) throw new Say(me.role === "founder" ? "Payments aren’t connected yet." : "Memberships aren’t on sale yet. Check back soon.");
+    if (b.do !== "setkey" && (!key() || (!hook && b.do !== "connect"))) throw new Say(me.role === "founder" ? "Payments aren’t connected yet." : "Memberships aren’t on sale yet. Check back soon.");
     return reply(await jobs[b.do](user, b, me.role));
   } catch (e) {
     if (e instanceof Say) return reply({ error: e.message });

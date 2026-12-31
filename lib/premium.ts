@@ -14,7 +14,7 @@ export const usePremium = create<State>()((set) => ({
 }));
 export const clearPremium = () => usePremium.setState({ ready: false, tier: "", free: false, gift: null, sub: null, style: null, pins: [], early: [] });
 // Asks the payment service to do something. Card details only ever go to Stripe.
-export async function pay(job: string, more: object = {}): Promise<{ error?: string; url?: string; ready?: boolean; key?: boolean; hook?: boolean; live?: boolean; today?: number; now?: boolean; ok?: boolean }> {
+export async function pay(job: string, more: object = {}): Promise<{ error?: string; url?: string; ready?: boolean; charges?: boolean; payouts?: boolean; key?: boolean; hook?: boolean; live?: boolean; today?: number; now?: boolean; ok?: boolean }> {
   try { const { data, error } = await db!.functions.invoke("premium", { body: { do: job, ...more } }); return error ? { error: "Couldn’t reach the payment service. Check your internet and try again." } : data; } catch { return { error: "Couldn’t reach the payment service. Check your internet and try again." }; }
 }
 export const pounds = (p: number) => `£${(p / 100).toFixed(2)}`;

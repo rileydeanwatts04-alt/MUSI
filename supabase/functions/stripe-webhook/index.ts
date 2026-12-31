@@ -1,5 +1,5 @@
 // Stripe calls this when something happens to a membership. Every message is checked against the signing secret first.
-import { type Any, rest, save } from "./stripe.ts";
+import { type Any, loadKey, rest, save } from "./stripe.ts";
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 export async function genuine(raw: string, header: string, secret: string, now = Date.now()) {
@@ -17,7 +17,7 @@ export async function handle(req: Request): Promise<Response> {
     const event = JSON.parse(raw), o = event.data.object as Any;
     const sub = event.type.startsWith("customer.subscription.") ? o.id : o.subscription ?? o.parent?.subscription_details?.subscription, id = typeof sub === "string" ? sub : sub?.id;
     if (!id) return new Response("ok");
-    await save(id);
+    await loadKey(); await save(id);
     if (event.type === "invoice.paid") await rest("POST", "rpc/record_payment", { inv: o.id, sub: id, ok: true, pence: o.amount_paid });
     if (event.type === "invoice.payment_failed" && o.billing_reason !== "subscription_create") await rest("POST", "rpc/record_payment", { inv: o.id, sub: id, ok: false, pence: o.amount_due });
     return new Response("ok");
