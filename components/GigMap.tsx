@@ -5,6 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type * as M from "maplibre-gl";
 import { Box, Building2, Globe2, LocateFixed, Minus, Plus, RotateCw } from "lucide-react";
 import { db } from "@/lib/supabase";
+import { isStill } from "@/lib/access";
 import { mapStyle } from "@/lib/map3d";
 import { find, savedSpot, saveSpot, searchPlace, type Spot } from "@/lib/where";
 import GigMapFlat from "./GigMapFlat";
@@ -13,7 +14,7 @@ export type Pin = { at: [number, number]; title: string; label: string };
 type Near = { member: string; lat: number; lng: number; profiles: { name: string; tags: string[] } | null };
 type Props = { pins: Pin[]; center: [number, number]; zoom: number; onSpot?: (s: Spot) => void };
 const FLAT = "musi-map-flat", wantsFlat = () => { try { return localStorage.getItem(FLAT) === "1"; } catch { return false; } }, keep = (v: boolean) => { try { if (v) localStorage.setItem(FLAT, "1"); else localStorage.removeItem(FLAT); } catch {} };
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = isStill;
 // The zoom numbers come from the flat map, which counts one higher. The closer you are, the more the map leans over.
 const view = (at: Spot, zoom: number) => ({ center: [at[1], at[0]] as [number, number], zoom: zoom < 4 ? (innerWidth < 640 ? 1 : 1.75) : zoom - 1, pitch: zoom < 4 ? 0 : zoom < 8 ? 40 : 60, bearing: zoom < 8 ? 0 : -20 });
 // A 3D globe you can fly into, down to the buildings. It moves to the flat map by itself if this computer can't draw it.

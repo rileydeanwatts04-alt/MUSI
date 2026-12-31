@@ -1,4 +1,5 @@
 "use client";
+import { isStill } from "@/lib/access";
 import { useEffect, useRef, useState } from "react";
 
 const NOTES = ["♪", "♫", "♩", "♬"], LENGTH = 4300;
@@ -18,7 +19,7 @@ export default function Intro() {
   const done = () => { try { sessionStorage.setItem("musi-intro", "1"); } catch {} setOn(false); stop.current(); };
   useEffect(() => {
     try { if (sessionStorage.getItem("musi-intro")) return setOn(false); } catch {}
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches; stop.current = chime();
+    const still = isStill(); stop.current = chime();
     const a = setTimeout(() => setLeaving(true), still ? 1000 : LENGTH - 700), b = setTimeout(done, still ? 1700 : LENGTH);
     return () => { clearTimeout(a); clearTimeout(b); stop.current(); };
   }, []);

@@ -9,7 +9,10 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource-variable/lexend": "^6.0.2",
     "@fontsource-variable/outfit": "^6.0.1",
+    "@fontsource/atkinson-hyperlegible": "^6.0.1",
+    "@fontsource/opendyslexic": "^6.0.1",
     "@supabase/supabase-js": "^2.121.0",
     "@types/leaflet": "^1.9.23",
     "@types/qrcode": "^1.5.6",
