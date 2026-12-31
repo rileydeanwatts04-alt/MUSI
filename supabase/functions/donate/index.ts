@@ -1,0 +1,24 @@
+// One-off donations. The card page is Stripe's own, and a donation only counts when Stripe says it was paid.
+import { type Any, key, loadKey, rest, SERVICE, stripe, URL_ } from "./stripe.ts";
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info" };
+const reply = (body: Any, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+class Say extends Error {}
+// Shown in the browser after paying. It only says thanks.
+const page = (paid: boolean) => { const [a, b] = paid ? ["Thank you!", "You’re helping keep Musi running."] : ["No payment taken", "You can try again any time."]; return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%" role="img" aria-label="${a} ${b} You can close this page and go back to Musi."><title>${a}</title><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#be185d"/><stop offset="1" stop-color="#4c1d95"/></linearGradient></defs><rect x="-2000" y="-2000" width="5000" height="5000" fill="#0b0911"/><rect x="60" y="60" width="680" height="380" rx="36" fill="url(#g)"/><path d="M400 212c-62-40-70-92-34-104 18-6 30 6 34 18 4-12 16-24 34-18 36 12 28 64-34 104z" fill="#fff"/><g fill="#fff" font-family="system-ui,sans-serif" text-anchor="middle"><text x="400" y="280" font-size="46" font-weight="800">${a}</text><text x="400" y="328" font-size="22">${b}</text><text x="400" y="380" font-size="20" fill="#fce7f3">You can close this page and go back to Musi.</text></g></svg>`, { headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "no-store" } }); };
+export async function settle(s: Any) { if (s?.metadata?.musi === "donation" && s.payment_status === "paid" && s.currency === "gbp") await rest("POST", "rpc/donation_paid", { sid: s.id, got: s.amount_total, live_: s.livemode }); }
+export async function handle(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors }); if (req.method === "GET") return page(new URL(req.url).searchParams.get("paid") === "1");
+  try {
+    const who = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: SERVICE, Authorization: req.headers.get("Authorization") ?? "" } }); if (!who.ok) return reply({ error: "Sign in first." }, 401);
+    const user = await who.json(), b = await req.json().catch(() => ({})), [me] = await rest("GET", `profiles?id=eq.${user.id}&select=role,banned_until`); if (!me || (me.banned_until && new Date(me.banned_until) > new Date())) throw new Say("Your account can’t do this right now.");
+    await loadKey(); if (!key()) throw new Say("Donations aren’t open yet. Check back soon.");
+    if (b.do === "check") { const list = await rest("GET", `donations?member=eq.${user.id}&paid_at=is.null&created_at=gt.${new Date(Date.now() - 864e5).toISOString()}&order=created_at.desc&limit=3&select=id`); for (const d of list) await settle(await stripe("GET", `checkout/sessions/${d.id}`)); return reply({ ok: true }); }
+    const pence = b.pence, words = String(b.words ?? "").trim(); if (!Number.isInteger(pence) || pence < 100 || pence > 50000) throw new Say("Choose an amount from £1 to £500."); if (words.length > 140) throw new Say("Keep your message under 140 letters.");
+    if ((await rest("GET", `donations?member=eq.${user.id}&created_at=gt.${new Date(Date.now() - 36e5).toISOString()}&select=id`)).length >= 15) throw new Say("That’s a lot of tries. Wait an hour, then try again.");
+    const back = (x: number) => `${URL_}/functions/v1/donate?paid=${x}`;
+    const s = await stripe("POST", "checkout/sessions", { mode: "payment", submit_type: "donate", customer_email: user.email, client_reference_id: user.id, line_items: { 0: { quantity: 1, price_data: { currency: "gbp", unit_amount: pence, product_data: { name: "Donation to Musi", description: "Helps pay for Musi’s servers and running costs" } } } }, metadata: { musi: "donation", member: user.id }, payment_intent_data: { description: "Donation to Musi", receipt_email: user.email }, success_url: back(1), cancel_url: back(0), locale: "en-GB", custom_text: { submit: { message: "This is a one-off payment to Musi. Musi isn’t a registered charity, so Gift Aid doesn’t apply." } } });
+    try { await rest("POST", "donations", { id: s.id, member: user.id, pence, words, show_: b.show !== false, live: s.livemode }); } catch (e) { await stripe("POST", `checkout/sessions/${s.id}/expire`, {}).catch(() => {}); const m = /"message":"([^"]+)"/.exec((e as Error).message)?.[1]; throw words && m ? new Say(m) : e; }
+    return reply({ url: s.url });
+  } catch (e) { if (e instanceof Say) return reply({ error: e.message }); console.error("donate:", (e as Error).message); return reply({ error: "That didn’t work, and nothing’s been charged. Try again in a minute." }); }
+}
+if (import.meta.main) Deno.serve(handle);

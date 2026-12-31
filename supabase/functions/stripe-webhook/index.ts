@@ -15,6 +15,8 @@ export async function handle(req: Request): Promise<Response> {
     const secret = await rest("POST", "rpc/hook_secret", {});
     if (!secret || !(await genuine(raw, req.headers.get("stripe-signature") ?? "", secret))) return new Response("Bad signature", { status: 400 });
     const event = JSON.parse(raw), o = event.data.object as Any;
+    // A donation, not a membership.
+    if (o.metadata?.musi === "donation") { if (event.type.startsWith("checkout.session.") && o.payment_status === "paid" && o.currency === "gbp") await rest("POST", "rpc/donation_paid", { sid: o.id, got: o.amount_total, live_: o.livemode }); return new Response("ok"); }
     const sub = event.type.startsWith("customer.subscription.") ? o.id : o.subscription ?? o.parent?.subscription_details?.subscription, id = typeof sub === "string" ? sub : sub?.id;
     if (!id) return new Response("ok");
     await loadKey(); await save(id);
