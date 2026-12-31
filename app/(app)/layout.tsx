@@ -7,6 +7,7 @@ import { roleOf, useAuth } from "@/lib/auth";
 import Mascot from "@/components/Mascot";
 import Avatar from "@/components/Avatar";
 import { db } from "@/lib/supabase";
+import { lookOf } from "@/lib/looks";
 import { useStudio } from "@/lib/store";
 import { AudioLines, Compass, MessagesSquare, Radio, Bell, Crown, Folder, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
 const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
@@ -18,7 +19,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [announcement, setAnnouncement] = useState(""), [unread, setUnread] = useState(0), [menu, setMenu] = useState(false), [q, setQ] = useState("");
   const user = useAuth((s) => s.user), admins = useAuth((s) => s.admins);
   const accent = useStudio((s) => s.prefs.accent);
-  const bg = useStudio((s) => s.prefs.bg);
+  const look = lookOf(useStudio((s) => s.prefs.bg)), bg = look.bg;
+  useEffect(() => { document.documentElement.toggleAttribute("data-plain", !!look.plain); }, [look.plain]);
   useEffect(() => { document.documentElement.style.setProperty("--accent", accent); }, [accent]);
   const [ready, setReady] = useState(false);
   useEffect(() => { setReady(true); }, []);

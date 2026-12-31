@@ -26,3 +26,7 @@ input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea{m
 .intro-middle p{font:600 clamp(16px,2.4vw,26px) "Outfit Variable",sans-serif;color:#e9d5ff;animation:i-up .6s 1.6s ease-out both}@keyframes i-up{from{opacity:0;transform:translateY(20px)}}
 @media(prefers-reduced-motion:reduce){.intro *{animation:none!important}.intro-note,.intro-ring{display:none}}
 .recap>*{animation:rc .55s cubic-bezier(.2,1.2,.3,1) both}.recap>:nth-child(2){animation-delay:.12s}.recap>:nth-child(3){animation-delay:.24s}.recap>:nth-child(4){animation-delay:.36s}@keyframes rc{from{opacity:0;transform:translateY(34px) scale(.92)}}@media(prefers-reduced-motion:reduce){.recap>*{animation:none}}
+
+/* Neutral cards for the plain dark looks */
+[data-plain] .glass{background:#1c1c1cf5}[data-plain] .bg-\[\#15111e\],[data-plain] .bg-\[\#171320\],[data-plain] .bg-\[\#110e18\],[data-plain] .bg-\[\#120e1c\],[data-plain] .bg-\[\#1a1330\],[data-plain] .bg-\[\#140f26\],[data-plain] .bg-panel{background-color:#1a1a1a}
+[data-plain] .bg-line,[data-plain] .bg-\[\#211b2e\]{background-color:#2a2a2a}[data-plain] .bg-line\/60{background-color:#2a2a2a99}[data-plain] .chip{background:#2f2f2f}[data-plain] .border-line{border-color:#333}[data-plain] body{background:#121212}
