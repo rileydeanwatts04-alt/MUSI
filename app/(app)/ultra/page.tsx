@@ -2,14 +2,16 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Check, FileText, Gem, LayoutDashboard, ListChecks, Disc3, PoundSterling, StickyNote, Users } from "lucide-react";
+import { CalendarDays, Check, FileText, Gem, Heart, LayoutDashboard, LockKeyhole, ListChecks, Disc3, PoundSterling, StickyNote, Users } from "lucide-react";
 import { db } from "@/lib/supabase";
 import { usePremium } from "@/lib/premium";
 import { cash, nice, today, useUltra } from "@/lib/ultra";
 import Edit, { type Draft } from "@/components/ultra/Edit";
 import { card, Contacts, Empty, Head, Money, Plan, Releases, Tasks, Work } from "@/components/ultra/Board";
 import Kit from "@/components/ultra/Kit";
-const TABS = [["home", "Overview", LayoutDashboard], ["releases", "Releases", Disc3], ["calendar", "Calendar", CalendarDays], ["work", "Tasks and campaigns", ListChecks], ["money", "Money", PoundSterling], ["contacts", "Contacts", Users], ["kit", "Press kit", FileText], ["notes", "Notes", StickyNote]] as const;
+import Fans from "@/components/ultra/Fans";
+import Vault from "@/components/ultra/Vault";
+const TABS = [["home", "Overview", LayoutDashboard], ["releases", "Releases", Disc3], ["calendar", "Calendar", CalendarDays], ["work", "Tasks and campaigns", ListChecks], ["money", "Money", PoundSterling], ["contacts", "Contacts", Users], ["fans", "Fans", Heart], ["vault", "Demo vault", LockKeyhole], ["kit", "Press kit", FileText], ["notes", "Notes", StickyNote]] as const;
 function Home({ go, open }: { go: (t: string) => void; open: (d: Draft) => void }) {
   const { list, gigs } = useUltra(), [stats, setStats] = useState<{ followers?: number; visits: number; visits_before: number } | null>(null), t = today();
   useEffect(() => { db!.rpc("my_insights", { days: 30 }).then(({ data }) => data && setStats(data)); }, []);
@@ -30,7 +32,7 @@ function Ultra() {
   useEffect(() => { if (ultra) useUltra.getState().load(); }, [ultra]); useEffect(() => { setNote(""); }, [tab]);
   if (!ready) return <p role="status" className="p-6">Loading…</p>; if (!ultra) return <Offer />;
   return <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6"><h1 className="flex items-center gap-3 text-3xl font-extrabold"><Gem className="text-amber-300" />musi ULTRA</h1><nav aria-label="ULTRA" className="flex gap-2 overflow-x-auto pb-2">{TABS.map(([k, n, Icon]) => <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)} className={`chip shrink-0 !px-4 !py-2.5 ${tab === k ? "!bg-purple font-semibold" : ""}`}><Icon size={17} />{n}</button>)}</nav><p role="status" className="text-purple empty:hidden">{note || u.error}</p>
-    {!u.ready ? <p role="status">Loading your label…</p> : tab === "home" ? <Home go={go} open={setItem} /> : tab === "releases" ? <Releases open={setItem} /> : tab === "calendar" ? <Plan open={setItem} /> : tab === "work" ? <Work open={setItem} /> : tab === "money" ? <Money open={setItem} /> : tab === "contacts" ? <Contacts open={setItem} /> : tab === "kit" ? <Kit /> : <Notes open={setItem} />}
+    {!u.ready ? <p role="status">Loading your label…</p> : tab === "home" ? <Home go={go} open={setItem} /> : tab === "releases" ? <Releases open={setItem} /> : tab === "calendar" ? <Plan open={setItem} /> : tab === "work" ? <Work open={setItem} /> : tab === "money" ? <Money open={setItem} /> : tab === "contacts" ? <Contacts open={setItem} /> : tab === "fans" ? <Fans /> : tab === "vault" ? <Vault /> : tab === "kit" ? <Kit /> : <Notes open={setItem} />}
     {item && <Edit key={item.id ?? item.kind} item={item} onClose={(n) => { setItem(null); setNote(n); }} />}</main>;
 }
 export default function Page() { return <Suspense><Ultra /></Suspense>; }

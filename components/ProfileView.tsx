@@ -16,7 +16,7 @@ import { placeOf, SITE } from "@/lib/social";
 import { Lock, Star } from "lucide-react";
 import { ringStyle, themeStyle, tint, track, usePremium, type Item, type Style } from "@/lib/premium";
 
-type Extras = { tier?: string; ultra?: boolean; style?: Partial<Style> | null; portfolio?: { headline: string; releases: Item[]; wins: Item[]; links: Item[] } | null; pins?: string[]; locked?: number; spotlight?: string | null };
+type Extras = { book?: boolean; tier?: string; ultra?: boolean; style?: Partial<Style> | null; portfolio?: { headline: string; releases: Item[]; wins: Item[]; links: Item[] } | null; pins?: string[]; locked?: number; spotlight?: string | null };
 type P = { id: string; name: string; role: string; official?: boolean; avatar: string; banner?: string; tags: string[]; badges: string[]; bio: string; pronouns: string; location: string };
 const card = "rounded-3xl border border-white/[.07] bg-[#15111e] p-4", field = "w-full rounded-lg bg-line px-3 py-2";
 
@@ -92,6 +92,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
           {mine && <Link href="/premium?tab=Make%20it%20yours" className="rounded-full bg-white/10 px-5 py-2 font-semibold">Themes</Link>}
           {!mine && !!me && <button disabled={busy} aria-pressed={follow} className={`rounded-full border border-purple px-6 py-2 font-semibold ${follow ? "" : "bg-purple"}`} onClick={toggleFollow}>{follow ? "Following" : "Follow"}</button>}
           {!mine && !!me && !p.official && <Link href={`/messages?with=${p.id}`} className="rounded-full bg-white/10 px-5 py-2 font-semibold">Message</Link>}
+          {!mine && !!me && x.book && <Link href={`/bookings?artist=${p.id}`} className="rounded-full bg-white/10 px-5 py-2 font-semibold">Book</Link>}
           {!mine && !!me && !p.official && <div className="flex gap-3 pb-2 text-sm text-slate-400"><button className="underline" onClick={async () => { const n = await block(p.id, p.name); if (n) { setNote(n); setFollow(false); } }}>Block</button><button className="underline" onClick={() => setFlag({ kind: "person", id: p.id, name: p.name })}>Report</button></div>}
         </div>
         <div className="space-y-3 px-5 pb-5">

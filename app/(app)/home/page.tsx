@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Now from "@/components/events/Now";
 import { PLACES } from "@/lib/places";
 import { recapYear } from "@/lib/recap";
 import Weather from "@/components/Weather";
@@ -27,6 +28,7 @@ export default function Home() {
           <div className="flex flex-wrap gap-3"><Link href="/community" className="rounded-full bg-white px-6 py-3 font-semibold text-[#4c1d95]">Share something</Link><Link href="/studio" className="rounded-full bg-white/15 px-6 py-3 font-semibold">Make a song</Link><Link href="/live" className="rounded-full bg-white/15 px-6 py-3 font-semibold">Watch live</Link></div></div>
         <img src="/mascot/sing.svg" alt="" className="mascot absolute -bottom-4 right-8 hidden h-64 md:block" />
       </section>
+      <Now />
       {recapYear() && <Link href="/recap" className="flex items-center gap-4 rounded-[28px] bg-gradient-to-r from-[#be185d] to-[#7c3aed] p-5"><span className="text-4xl font-extrabold [font-family:'Outfit_Variable']">{recapYear()}</span><span className="mr-auto"><b className="block text-lg">Your Musi Recap is here</b><span className="text-white/80">See your year in music</span></span><span className="rounded-full bg-white px-5 py-2 font-semibold text-[#4c1d95]">Watch</span></Link>}
       <Weather />
       <section className="glass p-6"><h2 className="mb-3 text-xl font-semibold">Trending Hashtags</h2><div className="flex flex-wrap gap-2">{list.map((t) => <Link key={t} href={`/community?tag=${t}`} className="chip">#{t}</Link>)}</div></section>
