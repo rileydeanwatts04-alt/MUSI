@@ -92,6 +92,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
           {mine && <Link href="/premium?tab=Make%20it%20yours" className="rounded-full bg-white/10 px-5 py-2 font-semibold">Themes</Link>}
           {!mine && !!me && <button disabled={busy} aria-pressed={follow} className={`rounded-full border border-purple px-6 py-2 font-semibold ${follow ? "" : "bg-purple"}`} onClick={toggleFollow}>{follow ? "Following" : "Follow"}</button>}
           {!mine && !!me && !p.official && <Link href={`/messages?with=${p.id}`} className="rounded-full bg-white/10 px-5 py-2 font-semibold">Message</Link>}
+          {mine && x.book && <Link href="/bookings?own=1" className="rounded-full bg-white/10 px-5 py-2 font-semibold">Book</Link>}
           {!mine && !!me && x.book && <Link href={`/bookings?artist=${p.id}`} className="rounded-full bg-white/10 px-5 py-2 font-semibold">Book</Link>}
           {!mine && !!me && !p.official && <div className="flex gap-3 pb-2 text-sm text-slate-400"><button className="underline" onClick={async () => { const n = await block(p.id, p.name); if (n) { setNote(n); setFollow(false); } }}>Block</button><button className="underline" onClick={() => setFlag({ kind: "person", id: p.id, name: p.name })}>Report</button></div>}
         </div>
