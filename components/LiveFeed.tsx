@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bookmark, Heart, Lock, Pin, ImagePlus, MessageCircle, MoreHorizontal, Send, Trash2 } from "lucide-react";
+import { Bookmark, Heart, Lock, Pin, ImagePlus, MessageCircle, MoreHorizontal, Play, Send, Trash2 } from "lucide-react";
 import Avatar from "./Avatar";
 import Report, { block, type Flag } from "./Report";
 import Reason, { type Case } from "./Reason";
@@ -12,6 +12,7 @@ import { db } from "@/lib/supabase";
 import { fitImage } from "@/lib/image";
 import { dropSong, LONG, NORMAL, putSong, songUrl } from "@/lib/audio";
 import { track, usePremium } from "@/lib/premium";
+import { findSpotify, NAMES, useSpotify } from "@/lib/spotify";
 import { useStudio } from "@/lib/store";
 import StickerPicker, { Sticker } from "./premium/Sticker";
 
@@ -132,6 +133,7 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
               {(label || p.parent || p.plus_only || pins) && <p className="flex flex-wrap gap-2 text-xs">{label && <span className="rounded-full bg-purple/25 px-3 py-1 font-semibold text-purple">{label}</span>}{pins && <span className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1"><Pin size={12} />Pinned</span>}{p.plus_only && <span className="flex items-center gap-1 rounded-full bg-purple/25 px-3 py-1 font-semibold text-purple"><Lock size={12} />musi+ members only</span>}{p.parent && <span className="rounded-full bg-teal/20 px-3 py-1 text-teal">Builds on {rows.find((x) => x.id === p.parent)?.profiles?.name ?? "another member"}’s idea</span>}</p>}
               {p.audio && <audio controls preload="none" className="h-11 w-full" src={songUrl(p.audio)} onTimeUpdate={(e) => heard(p, e.currentTarget)} onEnded={(e) => { if (!next) return; const all = Array.from(document.querySelectorAll<HTMLAudioElement>("article audio")), n = all[all.indexOf(e.currentTarget) + 1]; n?.play().catch(() => {}); n?.scrollIntoView({ block: "center", behavior: "smooth" }); }} onPlay={(e) => document.querySelectorAll("audio").forEach((a) => { if (a !== e.currentTarget) a.pause(); })} />}
               {!["📷", "🎵"].includes(p.body) && (!swipe || pic) && <p className={`whitespace-pre-wrap break-words text-base ${swipe ? "line-clamp-3" : ""}`}><Text body={p.body} /></p>}
+              {(() => { const r = findSpotify(p.body); return r && <button className="flex w-full items-center gap-3 rounded-2xl bg-line p-3 text-left hover:bg-white/10" onClick={() => useSpotify.getState().play(r)}><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-purple"><Play size={20} /></span><span><b className="block">Listen here</b><small className="text-slate-400">{NAMES[r.kind]} on Spotify</small></span></button>; })()}
               <div className="flex items-center gap-5">
                 <button aria-label="Like" aria-pressed={liked} className="flex items-center gap-2" onClick={() => toggleLike(p)}><Heart className={liked ? "fill-pink-500 text-pink-500" : ""} />{p.likes.length}</button>
                 <button aria-label="Comments" aria-expanded={open === p.id} className="flex items-center gap-2" onClick={() => setOpen(open === p.id ? "" : p.id)}><MessageCircle />{p.comments.length}</button>

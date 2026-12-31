@@ -4,6 +4,7 @@ import Link from "next/link";
 import Avatar from "./Avatar";
 import Badges from "./Badges";
 import LiveFeed from "./LiveFeed";
+import OnProfile from "./spotify/OnProfile";
 import Roadmap from "./Roadmap";
 import Report, { block, type Flag } from "./Report";
 import { db } from "@/lib/supabase";
@@ -110,6 +111,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
         {!!x.portfolio.releases.length && <div><h3 className="mb-2 font-semibold text-slate-300">Releases</h3><ul className="grid gap-2 sm:grid-cols-2">{x.portfolio.releases.map((r, i) => <li key={i} className="flex items-center gap-3 rounded-2xl bg-line/60 px-4 py-3"><span className="min-w-0 flex-1 break-words"><b>{r.title}</b><small className="block text-slate-400">{[r.kind, r.year].filter(Boolean).join(" · ")}</small></span>{r.url && <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="chip" aria-label={`Open ${r.title}`}>Open</a>}</li>)}</ul></div>}
         {!!x.portfolio.wins.length && <div><h3 className="mb-2 font-semibold text-slate-300">Achievements</h3><ul className="space-y-1.5">{x.portfolio.wins.map((r, i) => <li key={i} className="flex gap-2"><Star size={16} className="mt-0.5 shrink-0 text-amber-300" aria-hidden /><span className="break-words">{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">{r.title}</a> : r.title}{r.year && <span className="text-slate-400"> · {r.year}</span>}</span></li>)}</ul></div>}
         {!!x.portfolio.links.length && <div className="flex flex-wrap gap-2">{x.portfolio.links.map((r, i) => <a key={i} href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="chip !bg-purple/40">{r.title}</a>)}</div>}</section>}
+      {!!me && !p.official && <OnProfile who={p.id} name={p.name} mine={mine} />}
       <Roadmap who={p.id} mine={mine} />
       {flag && <Report item={flag} onClose={(n) => { setFlag(null); setNote(n); }} />}
       {!!x.pins?.length && <LiveFeed pins={x.pins} by={p.id} compose={false} />}

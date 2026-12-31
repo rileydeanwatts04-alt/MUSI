@@ -4,14 +4,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Updates from "@/components/Updates";
 import { roleOf, useAuth } from "@/lib/auth";
+import Player from "@/components/spotify/Player";
 import Mascot from "@/components/Mascot";
 import Avatar from "@/components/Avatar";
 import { db } from "@/lib/supabase";
 import { usePremium } from "@/lib/premium";
 import { lookOf } from "@/lib/looks";
 import { useStudio } from "@/lib/store";
-import { AudioLines, Compass, MessagesSquare, Radio, Bell, Crown, Folder, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
-const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Crown, "musi+", "/premium"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
+import { AudioLines, Compass, MessagesSquare, Radio, Bell, Crown, Folder, Music2, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
+const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [Music2, "Spotify", "/spotify"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Crown, "musi+", "/premium"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
 const quiet: string[] = ["Ideas", "Settings", "Support", "Patch notes"];
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -52,6 +53,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </header>
         {ready && announcement && <p role="status" className="glass mx-3 mt-2 px-4 py-2">📣 {announcement}</p>}
         <div className="min-h-0 flex-1 overflow-auto">{ready && children}<footer className="p-4 text-center text-xs text-slate-400">Musi – Made for Musicians · <a className="underline" href="https://www.tiktok.com/@musiformusicians" target="_blank" rel="noopener noreferrer">TikTok @musiformusicians</a> · musisupport@gmail.com</footer></div>
+        {ready && <Player />}
         <Updates />
         {ready && <Mascot />}
         {menu && <div className="glass absolute inset-x-3 bottom-20 z-50 grid grid-cols-3 gap-2 p-3 md:hidden">{nav.map(([Icon, label, href]) => <Link key={label} href={href} onClick={() => setMenu(false)} className="flex flex-col items-center gap-2 rounded-xl bg-line p-3 text-center text-xs"><Icon size={20} />{label}</Link>)}</div>}
