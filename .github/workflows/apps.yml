@@ -30,11 +30,13 @@ jobs:
           mkdir -p dist; node scripts/pack-update.js out dist/update.musi
           if ! gh release view "v$VERSION" >/dev/null 2>&1; then
             # Until the new apps are built, the download buttons give the last ones, which update themselves when opened.
-            gh release download --pattern "*.zip" --dir dist
+            # Take them from the newest release that has all three, in case the last build didn't finish.
+            FROM=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[]|select(.draft|not)|select([.assets[]|select(.state=="uploaded" and (.name|endswith(".zip")))]|length==3)][0].tag_name')
+            gh release download "$FROM" --pattern "*.zip" --dir dist
             NOTES="Windows: download Musi-Windows.zip, unzip it and open Musi. Mac: use Apple-Silicon for M1 or newer, Intel for older Macs. Musi keeps itself up to date after that."
             gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Musi $VERSION" --notes "$NOTES" --draft
           fi
-          gh release upload "v$VERSION" dist/* --clobber
+          for i in 1 2 3 4 5; do gh release upload "v$VERSION" dist/* --clobber && break; [ $i = 5 ] && exit 1; sleep $((i*10)); done
           gh release edit "v$VERSION" --draft=false --latest
       - name: Send it to everyone's app
         run: |
@@ -80,4 +82,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release upload "v$VERSION" dist/*.zip --clobber
+          for i in 1 2 3 4 5 6; do gh release upload "v$VERSION" dist/*.zip --clobber && break; [ $i = 6 ] && exit 1; sleep $((i*15)); done
