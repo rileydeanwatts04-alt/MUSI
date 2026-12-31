@@ -37,7 +37,7 @@ jobs:
             gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Musi $VERSION" --notes "$NOTES" --draft
           fi
           for i in 1 2 3 4 5; do gh release upload "v$VERSION" dist/* --clobber && break; [ $i = 5 ] && exit 1; sleep $((i*10)); done
-          gh release edit "v$VERSION" --draft=false --latest
+          for i in 1 2 3 4 5 6; do gh release edit "v$VERSION" --draft=false --latest && break; [ $i = 6 ] && exit 1; sleep $((i*10)); done
       - name: Send it to everyone's app
         run: |
           set -euo pipefail
