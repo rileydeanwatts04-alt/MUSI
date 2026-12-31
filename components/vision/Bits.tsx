@@ -1,0 +1,24 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { PartyPopper, Radio } from "lucide-react";
+import Avatar from "@/components/Avatar";
+import { isStill } from "@/lib/access";
+import { call } from "@/lib/explore";
+import { AWARDS, country, flag, type Act } from "@/lib/vision";
+export const Flag = ({ c, className = "" }: { c: string; className?: string }) => <img src={flag(c)} alt={country(c)} className={`shrink-0 rounded-[4px] object-cover ring-1 ring-white/20 ${className || "h-6 w-9"}`} />;
+export const go = "rounded-full bg-white px-7 py-3 font-bold text-[#24123f] disabled:opacity-50";
+// The stage: spotlights over a dark floor. The beams stop if someone's turned movement off.
+export const StageBox = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => <section className={`vision relative overflow-hidden rounded-[32px] p-7 text-white sm:p-10 ${className}`}><span aria-hidden className="beams"><i /><i /><i /><i /></span><div className="relative">{children}</div></section>;
+export const Logo = ({ big = false }: { big?: boolean }) => <span className={`font-extrabold leading-none ${big ? "text-[clamp(2.4rem,9vw,5rem)]" : "text-2xl"}`}>musi<span className="tracking-[.04em]">VISION</span></span>;
+export function Clock({ at, now }: { at: string; now: number }) { const s = Math.max(0, Math.floor((+new Date(at) - now) / 1000)); return <div className="grid max-w-md grid-cols-4 gap-2 sm:gap-3">{([[Math.floor(s / 86400), "days"], [Math.floor(s / 3600) % 24, "hours"], [Math.floor(s / 60) % 60, "mins"], [s % 60, "secs"]] as const).map(([n, l]) => <span key={l} className="grid rounded-2xl bg-black/50 py-3 text-center"><b className="text-2xl font-extrabold tabular-nums sm:text-3xl">{n}</b>{l}</span>)}</div>; }
+// Time from Musi's server, so everyone's clock agrees.
+export function useClock(server?: string) { const [now, setNow] = useState(Date.now()), off = useRef(0); useEffect(() => { if (server) off.current = +new Date(server) - Date.now(); }, [server]); useEffect(() => { const t = setInterval(() => setNow(Date.now() + off.current), 1000); return () => clearInterval(t); }, []); return now; }
+export const ActCard = ({ a, children }: { a: Act; children?: React.ReactNode }) => { const router = useRouter(); return <article className={`relative flex min-w-0 flex-col overflow-hidden rounded-[24px] bg-white/[.05] ${a.out ? "opacity-60" : ""}`}><button className="block min-w-0 flex-1 text-left" onClick={() => router.push(`/vision?entry=${a.id}`)}><span className="relative block h-28 overflow-hidden"><img src={flag(a.country)} alt="" className="h-full w-full scale-110 object-cover opacity-80" /><span className="absolute inset-0 bg-gradient-to-t from-[#17111f] to-transparent" /></span><span className="relative -mt-10 block space-y-1 px-5 pb-4"><Avatar src={a.by.avatar || undefined} name={a.by.name} className="h-16 w-16 text-2xl ring-4 ring-[#17111f]" /><b className="block break-words pt-1 text-xl font-extrabold">{country(a.country)}</b><span className="block break-words">{a.by.name}</span><span className="block break-words text-slate-300">{a.song}</span>{(a.award || a.newcomer || a.live) && <span className="flex flex-wrap gap-2 pt-1 text-sm font-semibold">{a.live && <span className="flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5"><Radio size={13} />Live</span>}{a.award?.split(",").map((k) => <span key={k} className="rounded-full bg-amber-300 px-2.5 py-0.5 text-[#2b1500]">{AWARDS[k as keyof typeof AWARDS]}</span>)}</span>}</span></button>{children && <div className="px-5 pb-5">{children}</div>}</article>; };
+// Cheers are saved up and sent together. They're for fun and never count as votes.
+export function Cheer({ a }: { a: Act }) {
+  const [n, setN] = useState(0), [pop, setPop] = useState(0), wait = useRef(0), sent = useRef(0), [note, setNote] = useState("");
+  const send = () => { const k = wait.current; wait.current = 0; if (k) call("vision_cheer", { e: a.id, n_: k }).then((r) => r.error && setNote(r.error)); };
+  useEffect(() => () => { clearTimeout(sent.current); if (wait.current) call("vision_cheer", { e: a.id, n_: wait.current }); }, [a.id]);
+  return <span className="relative inline-block"><button className="chip !bg-pink-600 !px-5 !py-2.5 font-semibold" onClick={() => { setN(n + 1); wait.current++; if (!isStill()) setPop((p) => p + 1); clearTimeout(sent.current); if (wait.current >= 20) send(); else sent.current = window.setTimeout(send, 1500); }}><PartyPopper size={18} aria-hidden />Cheer · {(a.cheers + n).toLocaleString("en-GB")}</button>{!!pop && <span key={pop} aria-hidden className="puff">{["#fbbf24", "#f472b6", "#34d399", "#60a5fa", "#fff", "#c084fc"].map((c, i) => <i key={c} style={{ background: c, ["--x" as string]: `${(i - 2.5) * 22}px` }} />)}</span>}{note && <span role="alert" className="block text-red-300">{note}</span>}</span>;
+}

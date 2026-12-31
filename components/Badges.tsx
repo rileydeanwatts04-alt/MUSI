@@ -1,10 +1,12 @@
 "use client";
-import { AudioLines, Award, Crown, FlaskConical, Gem, Gift, HandHeart, Handshake, Headphones, Heart, HeartHandshake, Mic2, Shield, ShieldCheck, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
+import { Globe2, Scale, AudioLines, Award, Crown, FlaskConical, Gem, Gift, HandHeart, Handshake, Headphones, Heart, HeartHandshake, Mic2, Shield, ShieldCheck, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
 import { label } from "@/lib/badges";
 import { useStudio } from "@/lib/store";
+import { flag } from "@/lib/vision";
 
 const LOOK: Record<string, [LucideIcon, string, string]> = {
   artist: [Mic2, "#c084fc", "#7e22ce"], "artist-of-the-month": [Award, "#fcd34d", "#b45309"], "rising-star": [Star, "#fdba74", "#c2410c"], "competition-winner": [Trophy, "#fde047", "#a16207"], "community-legend": [Sparkles, "#f0abfc", "#a21caf"], vip: [Gem, "#a5b4fc", "#4338ca"],
+  "musivision-council": [Scale, "#5eead4", "#0f766e"], "musivision-champion": [Crown, "#fde68a", "#d97706"], "musivision-contestant": [Globe2, "#f0abfc", "#7e22ce"],
   "super-fan": [Heart, "#f9a8d4", "#be185d"], "loyal-fan": [HeartHandshake, "#fda4af", "#be123c"], "top-listener": [Headphones, "#7dd3fc", "#0369a1"], supporter: [HandHeart, "#86efac", "#15803d"], "gifted-sub": [Gift, "#5eead4", "#0f766e"], "beta-tester": [FlaskConical, "#bef264", "#4d7c0f"],
 };
 const TAGS: Record<string, [LucideIcon, string, string]> = { partner: [Handshake, "Partner", "bg-gradient-to-r from-amber-300 to-amber-500 text-[#2b1500] ring-amber-200"], founder: [Crown, "Founder", "bg-amber-400/15 text-amber-300 ring-amber-300/30"], admin: [ShieldCheck, "Admin", "bg-rose-400/15 text-rose-300 ring-rose-300/30"], staff: [AudioLines, "Staff", "bg-violet-400/20 text-violet-200 ring-violet-300/35"], moderator: [Shield, "Mod", "bg-sky-400/15 text-sky-300 ring-sky-300/30"] };
@@ -21,6 +23,7 @@ export function PlusBadge({ tier, big = false }: { tier?: string | null; big?: b
 // One badge as a clean round icon.
 export function Badge({ id, size = 20 }: { id: string; size?: number }) {
   if (id === "verified") return <Tick size={size} />;
+  if (id.startsWith("country-")) return <img src={flag(id.slice(8))} alt={label(id)} title={label(id)} className="shrink-0 rounded-full object-cover ring-1 ring-white/50" style={{ width: size, height: size }} />;
   const tag = TAGS[id], [Icon, a, b] = LOOK[id] ?? [tag?.[0] ?? Star, "#c4b5fd", "#6d28d9"];
   return <span role="img" aria-label={label(id)} title={label(id)} className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: `linear-gradient(145deg,${a},${b})` }}><Icon size={size * 0.58} strokeWidth={2.4} color="#fff" aria-hidden /></span>;
 }
@@ -31,7 +34,7 @@ export default function Badges({ list, role, who = "me", full = false, max = 3, 
   const local = useStudio((s) => s.badges[who]), all = Array.from(new Set([...(list ?? local ?? []), ...(role && TAGS[role] ? [role] : [])]));
   if (official) return <Official big={full} />;
   if (!all.length) return plus ? <PlusBadge tier={plus} big={full} /> : null;
-  const top = ORDER.filter((x) => all.includes(x)), rest = all.filter((x) => !ORDER.includes(x)), tags = top.filter((x) => x !== "verified");
+  const top = ORDER.filter((x) => all.includes(x)), rest = all.filter((x) => !ORDER.includes(x)).sort((a, b) => Number(/^(country-|musivision)/.test(b)) - Number(/^(country-|musivision)/.test(a))), tags = top.filter((x) => x !== "verified");
   if (full) return <span className="flex flex-wrap items-center gap-2"><PlusBadge tier={plus} big />{top.map((x) => x === "verified" ? <span key={x} className="inline-flex items-center gap-1.5 rounded-full bg-white/[.06] py-1.5 pl-2 pr-3 text-sm font-semibold"><Tick size={18} />Verified</span> : <Tag key={x} id={x} big />)}{rest.map((x) => <span key={x} className="inline-flex items-center gap-2 rounded-full bg-white/[.06] py-1 pl-1 pr-3 text-sm font-medium"><Badge id={x} size={24} />{label(x)}</span>)}</span>;
   return <span className="inline-flex shrink-0 items-center gap-1.5">{top.includes("verified") && <Tick size={17} />}{tags[0] && <Tag id={tags[0]} />}<PlusBadge tier={plus} />{rest.slice(0, max).map((x) => <Badge key={x} id={x} size={18} />)}{rest.length > max && <small className="text-slate-400" title={rest.slice(max).map(label).join(", ")}>+{rest.length - max}</small>}</span>;
 }
