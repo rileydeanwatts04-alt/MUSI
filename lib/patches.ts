@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "6.4", title: "Call your friends", changes: ["Video and voice calls: press the camera or phone at the top of a chat", "Up to 100 people can watch and chat in a live", "Your Musi pass, in Passport. Save it to your phone or computer", "Don’t want calls? Turn them off in Messages, under settings"] },
   { version: "6.3", title: "For the fans", changes: ["Eight new things in Discover, under For fans", "Fan Clubs: join an artist’s official club, or start your own", "Fan Missions, Requests, Fan Letters and Merch Drops, for everyone in a club", "Memories and Listening History, which only you can see", "Fan Milestones: cheer an artist’s first show or 100th supporter"] },
   { version: "6.2", title: "Your Book button", changes: ["The Book button shows on your own profile too, so you can see it’s there", "Press it to set your price, where you’ll play and what you do"] },
   { version: "6.1", title: "Book anyone", changes: ["There’s a Book button on everyone’s profile now", "Don’t want one? Turn it off in Bookings, under Get booked"] },

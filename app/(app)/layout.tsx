@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Calls from "@/components/Calls";
 import Updates from "@/components/Updates";
 import { roleOf, useAuth } from "@/lib/auth";
 import Player from "@/components/spotify/Player";
@@ -60,6 +61,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div id="content" tabIndex={-1} className="min-h-0 flex-1 overflow-auto outline-none">{ready && children}<footer className="p-4 text-center text-xs text-slate-400">Musi – Made for Musicians · <a className="underline" href="https://www.tiktok.com/@musiformusicians" target="_blank" rel="noopener noreferrer">TikTok @musiformusicians</a> · musisupport@gmail.com</footer></div>
         {ready && <Player />}
         <Updates />
+        {ready && user && <Calls />}
         {ready && helper && <div className={spotify ? "max-xl:hidden" : /^\/(groups|live|events|collaborate|messages|ultra)/.test(path) ? "max-md:hidden" : "contents"}><Mascot /></div>}
         {menu && <div className="glass absolute inset-x-3 bottom-20 z-50 grid max-h-[70vh] grid-cols-3 gap-2 overflow-y-auto p-3 md:hidden">{nav.map(([Icon, label, href]) => <Link key={label} href={href} onClick={() => setMenu(false)} className="flex flex-col items-center gap-2 rounded-xl bg-line p-3 text-center text-xs"><Icon size={20} />{label}</Link>)}</div>}
         <nav aria-label="Main" className="flex shrink-0 border-t border-white/5 bg-[#110e18] pb-[env(safe-area-inset-bottom)] md:hidden">{nav.filter(([, l]) => ["Home", "Community", "Gigs", "Profile"].includes(l)).map(([Icon, label, href]) => <Link key={label} href={href} aria-current={path.startsWith(href) ? "page" : undefined} className={`flex flex-1 flex-col items-center gap-1 py-3 text-[11px] ${path.startsWith(href) ? "text-purple" : "text-slate-400"}`}><Icon size={22} />{label}</Link>)}<button aria-expanded={menu} onClick={() => setMenu(!menu)} className="flex flex-1 flex-col items-center gap-1 py-3 text-[11px] text-slate-400"><Menu size={22} />More</button></nav>
