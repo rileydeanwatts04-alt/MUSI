@@ -1,6 +1,6 @@
 // Musi in a phone browser. Keeps the newest published update on the phone, the same one the computer apps use, and opens without internet.
 const API = "https://hhhbawzndqnnigjtlooa.supabase.co", KEY = "sb_publishable_FsCzcqr90f4SuYkeiwg0jg_kKYFv1N4";
-const NOTES = "musi-notes", HOST = "musi-host", TYPES = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", webmanifest: "application/manifest+json", txt: "text/plain; charset=utf-8", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", ico: "image/x-icon", woff2: "font/woff2", woff: "font/woff", mp3: "audio/mpeg" };
+const NOTES = "musi-notes", HOST = "musi-host", TYPES = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", webmanifest: "application/manifest+json", txt: "text/plain; charset=utf-8", svg: "image/svg+xml", mp4: "video/mp4", png: "image/png", jpg: "image/jpeg", ico: "image/x-icon", woff2: "font/woff2", woff: "font/woff", mp3: "audio/mpeg" };
 const note = async (k) => { const r = await (await caches.open(NOTES)).match("/" + k); return r ? r.text() : ""; };
 const write = async (k, v) => (await caches.open(NOTES)).put("/" + k, new Response(String(v)));
 const wipe = async (keep) => { for (const k of await caches.keys()) if (/^musi-\d+$/.test(k) && k !== keep) await caches.delete(k); };

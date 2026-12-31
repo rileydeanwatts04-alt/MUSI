@@ -12,14 +12,14 @@ import { db } from "@/lib/supabase";
 import { usePremium } from "@/lib/premium";
 import { lookOf } from "@/lib/looks";
 import { useStudio } from "@/lib/store";
-import { AudioLines, Compass, MessagesSquare, Radio, Bell, Crown, Folder, Music2, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
-const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [Music2, "Spotify", "/spotify"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Crown, "musi+", "/premium"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
+import { AudioLines, Compass, MessagesSquare, Radio, Bell, Mail, Crown, Folder, Music2, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
+const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [Mail, "Messages", "/messages"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [Music2, "Spotify", "/spotify"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Crown, "musi+", "/premium"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
 const quiet: string[] = ["Ideas", "Settings", "Support", "Patch notes"];
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const me = useStudio((s) => s.me);
   const router = useRouter(), spotify = useSpotify((s) => !!s.now); // The mascot steps aside so it never covers the Spotify player, or the Send button in chats on a phone.
-  const [announcement, setAnnouncement] = useState(""), [unread, setUnread] = useState(0), [menu, setMenu] = useState(false), [q, setQ] = useState("");
+  const [announcement, setAnnouncement] = useState(""), [unread, setUnread] = useState(0), [dms, setDms] = useState(0), [menu, setMenu] = useState(false), [q, setQ] = useState("");
   const user = useAuth((s) => s.user), admins = useAuth((s) => s.admins);
   const accent = useStudio((s) => s.prefs.accent);
   const look = lookOf(useStudio((s) => s.prefs.bg)), bg = look.bg;
@@ -33,8 +33,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     db.from("app_config").select("value").eq("key", "announcement").maybeSingle().then(({ data }) => setAnnouncement(data?.value ?? ""));
     const check = () => { if (!document.hidden) db!.from("notifications").select("*", { count: "exact", head: true }).eq("read", false).then(({ count }) => setUnread(count ?? 0)); };
     const clear = () => setUnread(0);
-    check(); const t = setInterval(check, 60000); addEventListener("musi-read", clear);
-    return () => { clearInterval(t); removeEventListener("musi-read", clear); };
+    const mail = () => { if (!document.hidden) db!.rpc("dm_unread").then(({ data }) => setDms(Number(data) || 0)); };
+    check(); mail(); const t = setInterval(check, 60000), m = setInterval(mail, 20000); addEventListener("musi-read", clear); addEventListener("musi-dm", mail);
+    return () => { clearInterval(t); clearInterval(m); removeEventListener("musi-read", clear); removeEventListener("musi-dm", mail); };
   }, [user]);
   const plus = usePremium((s) => s.tier), wear = usePremium((s) => s.style);
   return (
@@ -47,7 +48,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="drag flex items-center gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:gap-4 md:px-6">
           <form role="search" className="flex min-w-0 flex-1 items-center gap-3 rounded-full bg-white/[.07] px-5 focus-within:bg-white/10 md:max-w-lg" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`); }}><Search size={18} className="shrink-0 text-slate-400" /><input type="search" aria-label="Search Musi" placeholder="Search people, posts, gigs…" value={q} onChange={(e) => setQ(e.target.value)} className="w-full min-w-0 bg-transparent outline-none" /></form>
-          <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} className="relative ml-auto shrink-0 p-2"><Bell size={20} className={wear?.bell ? `bell-${wear.bell}` : ""} />{!!unread && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-pink-600 px-1 text-[11px] font-bold">{unread > 99 ? "99+" : unread}</span>}</Link>
+          <Link href="/messages" aria-label={dms ? `Messages, ${dms} new` : "Messages"} className="relative ml-auto shrink-0 p-2"><Mail size={20} />{!!dms && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-pink-600 px-1 text-[11px] font-bold">{dms > 99 ? "99+" : dms}</span>}</Link>
+          <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} className="relative shrink-0 p-2"><Bell size={20} className={wear?.bell ? `bell-${wear.bell}` : ""} />{!!unread && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-pink-600 px-1 text-[11px] font-bold">{unread > 99 ? "99+" : unread}</span>}</Link>
           <Link href="/profile" className="flex shrink-0 items-center gap-2">{ready && <><Avatar src={me.avatar} name={me.name || "You"} /><span className="hidden md:inline">{me.name || "You"}</span></>}</Link>
           <Link href="/login" className="chip hidden shrink-0 sm:flex">{ready && user ? roleOf(user, admins) : "Sign in"}</Link>
           <Link href="/premium" className="chip hidden shrink-0 !bg-purple !px-4 !py-2 lg:flex"><Crown size={16} />{plus === "artist" ? "musi+ Artist" : plus ? "musi+" : "Upgrade"}</Link>
@@ -56,7 +58,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="min-h-0 flex-1 overflow-auto">{ready && children}<footer className="p-4 text-center text-xs text-slate-400">Musi – Made for Musicians · <a className="underline" href="https://www.tiktok.com/@musiformusicians" target="_blank" rel="noopener noreferrer">TikTok @musiformusicians</a> · musisupport@gmail.com</footer></div>
         {ready && <Player />}
         <Updates />
-        {ready && <div className={spotify ? "max-xl:hidden" : /^\/(groups|live|collaborate)/.test(path) ? "max-md:hidden" : "contents"}><Mascot /></div>}
+        {ready && <div className={spotify ? "max-xl:hidden" : /^\/(groups|live|collaborate|messages)/.test(path) ? "max-md:hidden" : "contents"}><Mascot /></div>}
         {menu && <div className="glass absolute inset-x-3 bottom-20 z-50 grid grid-cols-3 gap-2 p-3 md:hidden">{nav.map(([Icon, label, href]) => <Link key={label} href={href} onClick={() => setMenu(false)} className="flex flex-col items-center gap-2 rounded-xl bg-line p-3 text-center text-xs"><Icon size={20} />{label}</Link>)}</div>}
         <nav aria-label="Main" className="flex shrink-0 border-t border-white/5 bg-[#110e18] pb-[env(safe-area-inset-bottom)] md:hidden">{nav.filter(([, l]) => ["Home", "Community", "Gigs", "Profile"].includes(l)).map(([Icon, label, href]) => <Link key={label} href={href} aria-current={path.startsWith(href) ? "page" : undefined} className={`flex flex-1 flex-col items-center gap-1 py-3 text-[11px] ${path.startsWith(href) ? "text-purple" : "text-slate-400"}`}><Icon size={22} />{label}</Link>)}<button aria-expanded={menu} onClick={() => setMenu(!menu)} className="flex flex-1 flex-col items-center gap-1 py-3 text-[11px] text-slate-400"><Menu size={22} />More</button></nav>
       </div>

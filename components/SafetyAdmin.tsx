@@ -5,7 +5,7 @@ import Enter from "./groups/Enter";
 import Reason, { type Case } from "./Reason";
 import { db } from "@/lib/supabase";
 type F = { id: string; kind: string; words: string; reason: string; created_at: string; target: { id: string; name: string } | null; reporter: { name: string } | null };
-const WHAT: Record<string, string> = { person: "profile", message: "group message", group: "group", comment: "comment", live: "live", blind: "blind feedback track" };
+const WHAT: Record<string, string> = { person: "profile", message: "group message", dm: "private message", group: "group", comment: "comment", live: "live", blind: "blind feedback track" };
 export default function SafetyAdmin() {
   const [list, setList] = useState<F[]>([]), [words, setWords] = useState<string[]>([]), [word, setWord] = useState(""), [item, setItem] = useState<Case | null>(null), [note, setNote] = useState(""), [show, setShow] = useState(false);
   const router = useRouter(), [room, setRoom] = useState<{ id: string; name: string } | null>(null);

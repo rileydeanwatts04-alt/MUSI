@@ -2,11 +2,11 @@ import { create } from "zustand";
 import { db } from "./supabase";
 export type Tier = "" | "plus" | "artist";
 export type Item = { title: string; year?: string; kind?: string; url?: string };
-export type Style = { theme: string; colour: string; colours: string[]; font: string; frame: string; bubble: string; look: string; bell: string; headline: string; releases: Item[]; wins: Item[]; links: Item[] };
+export type Style = { theme: string; colour: string; colours: string[]; font: string; frame: string; ring: string[]; speed: number; bubble: string; look: string; bell: string; headline: string; releases: Item[]; wins: Item[]; links: Item[] };
 export type Sub = { tier: Tier; next: Tier | null; status: string; amount: number; ends: string; cancelling: boolean; live: boolean };
 export type Plan = { id: "plus" | "artist"; name: string; tagline: string; benefits: string[]; price: number; selling: boolean };
 type State = { ready: boolean; tier: Tier; free: boolean; gift: { tier: Tier; until: string | null } | null; sub: Sub | null; style: Style | null; pins: string[]; early: string[]; load: () => Promise<void> };
-export const BLANK: Style = { theme: "", colour: "", colours: [], font: "", frame: "", bubble: "", look: "", bell: "", headline: "", releases: [], wins: [], links: [] };
+export const BLANK: Style = { theme: "", colour: "", colours: [], font: "", frame: "", ring: [], speed: 2, bubble: "", look: "", bell: "", headline: "", releases: [], wins: [], links: [] };
 // What the server says this member has. Nothing here can unlock anything: the database checks every action again.
 export const usePremium = create<State>()((set) => ({
   ready: false, tier: "", free: false, gift: null, sub: null, style: null, pins: [], early: [],
@@ -32,3 +32,6 @@ export const STICKERS = ["yay", "wow", "sing", "cheer", "aww", "wink", "wave", "
 export const stickerIn = (t: string) => t.match(/^\[\[sticker:([a-z]+)\]\]$/)?.[1];
 export const themeStyle = (s?: Partial<Style> | null) => (s?.theme === "custom" && s.colours?.length === 2 ? { background: `linear-gradient(150deg,${s.colours[0]},${s.colours[1]})` } : undefined);
 export const tint = (s?: Partial<Style> | null) => COLOURS.find(([id]) => id === s?.colour)?.[2] || undefined;
+// Colours and speed for the spinning frame, as CSS. A small photo in a feed gets them as one short text, "colours|speed".
+export const ringStyle = (ring?: string[], speed = 2) => ({ ...(ring && ring.length > 1 ? { "--ring": `conic-gradient(${[...ring, ring[0]].join(",")})` } : {}), "--spin": `${[9, 5, 2.2][speed - 1] ?? 5}s` }) as React.CSSProperties;
+export const haloStyle = (h: string) => { const [c, s] = h.split("|"); return ringStyle(c ? c.split(",") : [], Number(s)); };

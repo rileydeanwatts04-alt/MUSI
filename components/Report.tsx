@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { db } from "@/lib/supabase";
-export type Flag = { kind: "person" | "message" | "group" | "comment" | "live" | "blind"; id: string; name: string };
+export type Flag = { kind: "person" | "message" | "group" | "comment" | "live" | "blind" | "dm"; id: string; name: string };
 const WHY = ["Harassment or hate", "Spam or scams", "Sexual or violent content", "Someone might be under 13", "Stolen music or images"];
 // Report anything that isn't a post. Admins get a copy of what was reported.
 export default function Report({ item, onClose }: { item: Flag; onClose: (note: string) => void }) {

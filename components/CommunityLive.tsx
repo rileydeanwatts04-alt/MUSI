@@ -8,7 +8,7 @@ import LiveFeed, { KINDS } from "./LiveFeed";
 import { db } from "@/lib/supabase";
 
 const box = "rounded-3xl border border-white/[.07] bg-[#15111e] p-4";
-export default function CommunityLive({ tag, clear }: { tag: string; clear: () => void }) {
+export default function CommunityLive({ tag, post, clear }: { post: string; tag: string; clear: () => void }) {
   const [members, setMembers] = useState<{ id: string; name: string; role: string; official: boolean; plus: string; avatar: string; tags: string[]; badges: string[] }[]>([]), [tags, setTags] = useState<[string, number][]>([]);
   const [view, setView] = useState("For you"), [kind, setKind] = useState("");
   const [picked, setPicked] = useState("");
@@ -21,6 +21,7 @@ export default function CommunityLive({ tag, clear }: { tag: string; clear: () =
     });
   }, []);
   const active = picked || tag;
+  if (post) return <main className="mx-auto max-w-2xl space-y-4 p-5"><Link href="/community" className="chip w-fit">Back to Community</Link><LiveFeed key={post} pins={[post]} one compose={false} /></main>;
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-6 p-5 lg:flex-row">
       <section className="min-w-0 flex-1 space-y-4">

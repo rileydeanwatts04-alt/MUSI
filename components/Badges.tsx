@@ -1,5 +1,5 @@
 "use client";
-import { AudioLines, Award, Crown, FlaskConical, Gem, Gift, HandHeart, Headphones, Heart, HeartHandshake, Mic2, Shield, ShieldCheck, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
+import { AudioLines, Award, Crown, FlaskConical, Gem, Gift, HandHeart, Handshake, Headphones, Heart, HeartHandshake, Mic2, Shield, ShieldCheck, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
 import { label } from "@/lib/badges";
 import { useStudio } from "@/lib/store";
 
@@ -7,8 +7,8 @@ const LOOK: Record<string, [LucideIcon, string, string]> = {
   artist: [Mic2, "#c084fc", "#7e22ce"], "artist-of-the-month": [Award, "#fcd34d", "#b45309"], "rising-star": [Star, "#fdba74", "#c2410c"], "competition-winner": [Trophy, "#fde047", "#a16207"], "community-legend": [Sparkles, "#f0abfc", "#a21caf"], vip: [Gem, "#a5b4fc", "#4338ca"],
   "super-fan": [Heart, "#f9a8d4", "#be185d"], "loyal-fan": [HeartHandshake, "#fda4af", "#be123c"], "top-listener": [Headphones, "#7dd3fc", "#0369a1"], supporter: [HandHeart, "#86efac", "#15803d"], "gifted-sub": [Gift, "#5eead4", "#0f766e"], "beta-tester": [FlaskConical, "#bef264", "#4d7c0f"],
 };
-const TAGS: Record<string, [LucideIcon, string, string]> = { founder: [Crown, "Founder", "bg-amber-400/15 text-amber-300 ring-amber-300/30"], admin: [ShieldCheck, "Admin", "bg-rose-400/15 text-rose-300 ring-rose-300/30"], staff: [AudioLines, "Staff", "bg-violet-400/20 text-violet-200 ring-violet-300/35"], moderator: [Shield, "Mod", "bg-sky-400/15 text-sky-300 ring-sky-300/30"] };
-const ORDER = ["verified", "founder", "staff", "admin", "moderator"];
+const TAGS: Record<string, [LucideIcon, string, string]> = { partner: [Handshake, "Partner", "bg-gradient-to-r from-amber-300 to-amber-500 text-[#2b1500] ring-amber-200"], founder: [Crown, "Founder", "bg-amber-400/15 text-amber-300 ring-amber-300/30"], admin: [ShieldCheck, "Admin", "bg-rose-400/15 text-rose-300 ring-rose-300/30"], staff: [AudioLines, "Staff", "bg-violet-400/20 text-violet-200 ring-violet-300/35"], moderator: [Shield, "Mod", "bg-sky-400/15 text-sky-300 ring-sky-300/30"] };
+const ORDER = ["verified", "partner", "founder", "staff", "admin", "moderator"];
 
 const Tick = ({ size }: { size: number }) => <svg role="img" aria-label="Verified" width={size} height={size} viewBox="0 0 24 24" className="shrink-0"><title>Verified</title><path d="M12 1.6l2.6 2.1 3.3-.4 1.2 3.1 3.1 1.2-.4 3.3L23.9 12l-2.1 2.6.4 3.3-3.1 1.2-1.2 3.1-3.3-.4L12 23.9l-2.6-2.1-3.3.4-1.2-3.1-3.1-1.2.4-3.3L.1 12l2.1-2.6-.4-3.3 3.1-1.2 1.2-3.1 3.3.4z" fill="#a855f7" /><path d="M7.4 12.4l3.1 3.1 6.2-6.6" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 // Only the one account marked official in the database gets this: a gold-edged seal with Musi's note inside.
