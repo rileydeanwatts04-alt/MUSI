@@ -1,0 +1,3 @@
+-- Shows ULTRA by people's names and on their profile, instead of Artist.
+create or replace function public.plus(p profiles) returns text language sql stable security definer set search_path = public as $$ select case when p.official then '' when is_ultra(p.id) then 'ultra' else tier_of(p.id) end $$;
+do $do$ declare s text := pg_get_functiondef('public.profile_extras(uuid)'::regprocedure); a text := $a$jsonb_build_object('tier', t,$a$; begin if position(a in s) = 0 then raise exception 'changed'; end if; execute replace(s, a, $a$jsonb_build_object('tier', t, 'ultra', is_ultra(who),$a$); end $do$;
