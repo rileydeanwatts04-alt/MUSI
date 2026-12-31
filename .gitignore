@@ -4,3 +4,8 @@ out/
 update.musi
 .DS_Store
 .env*
+
+phone/iphone/node_modules
+phone/iphone/web
+phone/iphone/ios/App/App/public
+*.jks

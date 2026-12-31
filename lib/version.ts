@@ -1,6 +1,6 @@
 import { BUILD } from "./build";
 import { db } from "./supabase";
-import { iphone } from "./phone";
+import { iphone, web } from "./phone";
 export type Release = { version: string; build: number; file: string; sha256: string };
 // Which update the founder has published. False means this copy is current, null means offline.
 export async function newer(): Promise<Release | null | false> {
@@ -9,5 +9,11 @@ export async function newer(): Promise<Release | null | false> {
   if (error) return null;
   try { const r = JSON.parse(data!.value) as Release; return r.build > BUILD ? r : false; } catch { return false; }
 }
-// The desktop app answers this address by fetching the update and reopening Musi.
-export const install = () => fetch("/__update").catch(() => {});
+// The apps answer this address by fetching the update and reopening Musi. In a browser the page has to reload itself.
+let failed = false;
+export async function install() {
+  if (!web()) return void fetch("/__update").catch(() => {});
+  if (failed || !navigator.serviceWorker?.controller) return location.reload();
+  const r = await fetch("/__update").then((x) => x.json()).catch(() => null);
+  if (r?.ok && r.changed) location.reload(); else { failed = true; dispatchEvent(new Event("musi-no-update")); }
+}

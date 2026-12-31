@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { newer, install } from "@/lib/version";
+import { web } from "@/lib/phone";
 import { PATCHES } from "@/lib/patches";
 
 // Shows a notice after an update and records errors for the admin page.
@@ -12,12 +13,13 @@ export default function Updates() {
   useEffect(() => {
     let used = Date.now(), waiting = false, asked = 0;
     const touch = () => { used = Date.now(); };
-    const check = () => { if (Date.now() - asked < 60000) return; asked = Date.now(); newer().then((v) => { if (v) { waiting = true; setFresh(true); } }); };
+    const check = () => { if (Date.now() - asked < 60000) return; asked = Date.now(); newer().then((v) => { if (!v) return; let first = false; try { first = web() && performance.now() < 15000 && !!navigator.serviceWorker?.controller && sessionStorage.getItem("musi-tried") !== String(v.build); if (first) sessionStorage.setItem("musi-tried", String(v.build)); } catch {} waiting = true; if (first && !busy()) install(); else setFresh(true); }); };
     // Install by itself after five quiet minutes, but never while someone is making music, live, listening or part-way through typing.
     const busy = () => /^\/(studio|live|scan)/.test(location.pathname) || !!document.querySelector('[role=dialog]') || Array.from(document.querySelectorAll("audio,video")).some((m) => !(m as HTMLMediaElement).paused) || Array.from(document.querySelectorAll("textarea,input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=hidden])")).some((x) => (x as HTMLInputElement).value !== (x as HTMLInputElement).getAttribute("value") && !!(x as HTMLInputElement).value && x.matches("textarea,main input[type=text],main input:not([type])"));
     const t = setInterval(check, 600000), quiet = setInterval(() => { if (waiting && Date.now() - used > 300000 && !busy()) install(); }, 20000), events = ["pointerdown", "pointermove", "keydown", "wheel"];
+    const none = () => { waiting = false; setFresh(false); }; addEventListener("musi-no-update", none);
     check(); addEventListener("focus", check); events.forEach((e) => addEventListener(e, touch, { passive: true }));
-    return () => { clearInterval(t); clearInterval(quiet); removeEventListener("focus", check); events.forEach((e) => removeEventListener(e, touch)); };
+    return () => { clearInterval(t); clearInterval(quiet); removeEventListener("focus", check); removeEventListener("musi-no-update", none); events.forEach((e) => removeEventListener(e, touch)); };
   }, []);
   useEffect(() => {
     try { setShow(localStorage.getItem("musi-seen") !== latest); } catch {}

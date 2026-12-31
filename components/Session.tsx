@@ -3,12 +3,13 @@ import { useEffect } from "react";
 import { db } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useStudio } from "@/lib/store";
-import { startPhone } from "@/lib/phone";
+import { startPhone, startWeb } from "@/lib/phone";
+import { BUILD } from "@/lib/build";
 import { clearPremium, usePremium } from "@/lib/premium";
 
 // The real Supabase session decides who is signed in and what their role is.
 export default function Session() {
-  useEffect(() => { startPhone(); }, []);
+  useEffect(() => { startPhone(); startWeb(BUILD); }, []);
   useEffect(() => {
     if (!db) return;
     const sync = async () => {

@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "5.0", title: "Musi in your phone’s browser", changes: ["Open Musi on an iPhone or Android phone from its web address", "Add it to your home screen and it opens like an app", "It updates itself, and still opens without internet"] },
   { version: "4.9", title: "Musi on your phone", changes: ["Musi for Android phones", "Bigger text boxes that don’t zoom the screen on phones", "Pictures and songs you save on a phone go to your Downloads"] },
   { version: "4.8", title: "Easier payments setup", changes: ["The founder can connect Stripe inside the admin panel"] },
   { version: "4.7", title: "musi+", changes: ["musi+ and musi+ Artist memberships, with an animated badge", "Profile themes, name colours, chat bubbles, stickers and moving backgrounds", "Stats for visits, plays, followers, posts and gigs", "Artist Spotlight on Discover, picked by the Musi team", "Everyone can pin a post to their profile", "Admins can give memberships to members for free"] },

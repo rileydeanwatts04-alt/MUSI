@@ -1,0 +1,14 @@
+# Checks that the iPhone app builds, using one of GitHub's Macs. Run it from the Actions tab.
+name: Check iPhone app
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && bash scripts/export.sh && cp -r out phone/iphone/web
+      - run: npm ci && npx cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+        working-directory: phone/iphone

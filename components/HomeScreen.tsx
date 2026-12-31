@@ -1,0 +1,23 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Share, SquarePlus, X } from "lucide-react";
+import { web } from "@/lib/phone";
+type Prompt = Event & { prompt: () => Promise<void> };
+// Shows people on a phone how to put Musi on their home screen. Never shown once it's there, or on a computer.
+export default function HomeScreen() {
+  const [show, setShow] = useState<"" | "iphone" | "other" | "ask">(""), [ask, setAsk] = useState<Prompt | null>(null);
+  useEffect(() => {
+    const nav = navigator as Navigator & { standalone?: boolean }, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    if (!web() || nav.standalone || matchMedia("(display-mode: standalone)").matches || !(apple || /Android/.test(navigator.userAgent))) return;
+    try { if (Date.now() - Number(localStorage.getItem("musi-home-later") || 0) < 14 * 864e5) return; } catch {}
+    const got = (e: Event) => { e.preventDefault(); setAsk(e as Prompt); setShow("ask"); }, done = () => setShow("");
+    addEventListener("beforeinstallprompt", got); addEventListener("appinstalled", done);
+    const t = setTimeout(() => setShow((s) => s || (apple ? "iphone" : "other")), 3500);
+    return () => { clearTimeout(t); removeEventListener("beforeinstallprompt", got); removeEventListener("appinstalled", done); };
+  }, []);
+  if (!show) return null;
+  const later = () => { try { localStorage.setItem("musi-home-later", String(Date.now())); } catch {} setShow(""); };
+  return <section aria-label="Add Musi to your home screen" className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[120] mx-auto flex max-w-md items-start gap-3 rounded-3xl border border-purple/50 bg-[#1d1730] p-4 shadow-2xl"><img src="/icons/192.png" alt="" className="h-12 w-12 rounded-xl" />
+    <div className="min-w-0 flex-1 space-y-2"><b className="block text-base">Put Musi on your home screen</b>{show === "ask" ? <button className="rounded-full bg-purple px-5 py-2 font-semibold" onClick={() => { ask?.prompt(); setShow(""); }}>Add Musi</button> : show === "iphone" ? <p className="text-slate-200">Tap <Share size={17} className="mx-0.5 inline align-[-3px]" aria-hidden /><b>Share</b>, then <SquarePlus size={17} className="mx-0.5 inline align-[-3px]" aria-hidden /><b>Add to Home Screen</b>. Then open Musi from there and sign in.</p> : <p className="text-slate-200">Tap your browser’s <b>⋮</b> menu, then <b>Add to Home screen</b>.</p>}</div>
+    <button aria-label="Not now" className="p-1 text-slate-400" onClick={later}><X size={20} /></button></section>;
+}

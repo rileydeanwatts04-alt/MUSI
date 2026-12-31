@@ -4,6 +4,12 @@ type W = Window & { MusiPhone?: Android; Capacitor?: { getPlatform?: () => strin
 const w = () => (typeof window === "undefined" ? undefined : (window as W));
 export const android = () => w()?.MusiPhone;
 export const iphone = () => w()?.Capacitor?.getPlatform?.() === "ios";
+// Musi opened in a normal browser, from its web address.
+export const web = () => /^https?:$/.test(w()?.location.protocol ?? "") && !android() && !w()?.Capacitor;
+export async function startWeb(build: number) {
+  if (!web() || !("serviceWorker" in navigator)) return;
+  try { const r = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }); (await navigator.serviceWorker.ready, r.active)?.postMessage({ started: String(build) }); } catch {}
+}
 const base64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] ?? ""); r.onerror = () => no(r.error); r.readAsDataURL(b); });
 // Phone web views ignore download links, so files are handed to the phone instead.
 export function startPhone() {

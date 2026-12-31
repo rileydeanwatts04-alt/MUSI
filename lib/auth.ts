@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { db } from "./supabase";
+import { web } from "./phone";
 
 // Accounts live in this browser only. Real security needs a server that checks passwords.
 export const FOUNDER = "rileydeanwatts04@gmail.com";
@@ -24,7 +25,7 @@ export const useAuth = create<Auth>()(persist((set, get) => ({
   signIn: async (raw, password, creating, name = "") => {
     const email = raw.trim().toLowerCase();
     if (db) {
-      const { data, error } = creating ? await db.auth.signUp({ email, password, options: { data: { name: name.trim().slice(0, 40) }, emailRedirectTo: location.protocol === "https:" ? `${location.origin}/home` : undefined } }) : await db.auth.signInWithPassword({ email, password });
+      const { data, error } = creating ? await db.auth.signUp({ email, password, options: { data: { name: name.trim().slice(0, 40) }, emailRedirectTo: web() && location.protocol === "https:" ? `${location.origin}/home` : undefined } }) : await db.auth.signInWithPassword({ email, password });
       if (error) return error.message === "Invalid login credentials" ? "Wrong email or password." : error.message;
       if (!data.session) return "Check your email, press the confirmation link, then come back here and sign in.";
       const role = (await db.from("profiles").select("role").eq("id", data.user!.id).single()).data?.role;
