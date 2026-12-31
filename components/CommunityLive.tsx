@@ -33,10 +33,10 @@ export default function CommunityLive({ tag, clear }: { tag: string; clear: () =
             </Link>
           ))}
         </div>}
-        <div className="flex gap-2 overflow-x-auto">{["For you", "Following", "Swipe", "Saved"].map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={`shrink-0 rounded-full px-5 py-2 font-semibold ${view === v ? "bg-purple text-white" : "bg-line"}`}>{v}</button>)}</div>
+        <div className="flex gap-2 overflow-x-auto">{["For you", "Following", "Videos", "Swipe", "Saved"].map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={`shrink-0 rounded-full px-5 py-2 font-semibold ${view === v ? "bg-purple text-white" : "bg-line"}`}>{v}</button>)}</div>
         <div className="flex gap-2 overflow-x-auto text-xs">{[["", "Everything"], ...KINDS.slice(1)].map(([k, l]) => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)} className={`shrink-0 rounded-full border px-3 py-1 ${kind === k ? "border-purple text-purple" : "border-line text-slate-400"}`}>{l}</button>)}</div>
         {active && <p className="text-lg">{active.startsWith("#") ? active : `#${active}`} <button className="chip inline-flex" onClick={() => { setPicked(""); clear(); }}>Show all</button></p>}
-        <LiveFeed key={view} tag={active.replace("#", "")} kind={kind} following={view === "Following"} swipe={view === "Swipe"} savedOnly={view === "Saved"} />
+        <LiveFeed key={view} tag={active.replace("#", "")} kind={kind} following={view === "Following"} videos={view === "Videos"} swipe={view === "Swipe"} savedOnly={view === "Saved"} />
       </section>
       <aside className="space-y-4 lg:sticky lg:top-4 lg:w-80 lg:self-start">
         <div className={box}><h2 className="mb-3 text-lg font-semibold">New on Musi</h2>{members.slice(0, 4).map((m) => <Link key={m.id} href={`/user?id=${m.id}`} className="mb-3 flex items-center gap-3"><Avatar src={m.avatar || undefined} name={m.name} /><div className="min-w-0"><p className="flex items-center gap-1 truncate">{m.name}<Badges list={m.badges} role={m.role} max={1} official={m.official} plus={m.plus} /></p><p className="truncate text-xs text-slate-400">{m.tags?.length ? m.tags.join(" · ") : m.role[0].toUpperCase() + m.role.slice(1)}</p></div></Link>)}</div>

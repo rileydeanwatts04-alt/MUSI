@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "5.3", title: "Video posts", changes: ["Share a video up to 3 minutes long in Community", "A Videos tab, and videos in Swipe too", "Thanks to the member who suggested this"] },
   { version: "5.2", title: "Private groups and staff help", changes: ["Make any group private or open, and change it later", "Musi staff can come into a group if there’s a problem, and you’ll always see when and why", "A staff chat for admins", "Admins can go straight from a report into the group"] },
   { version: "5.1", title: "Spotify inside Musi", changes: ["Listen to Spotify in Musi while you look around", "Add artists, songs, albums and playlists to your profile", "Follow artists on Spotify from their card", "Put your own Spotify artist page at the top of your profile", "Spotify links in posts get a Listen button"] },
   { version: "5.0", title: "Musi in your phone’s browser", changes: ["Open Musi on an iPhone or Android phone from its web address", "Add it to your home screen and it opens like an app", "It updates itself, and still opens without internet"] },

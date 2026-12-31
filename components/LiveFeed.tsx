@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bookmark, Heart, Lock, Pin, ImagePlus, MessageCircle, MoreHorizontal, Play, Send, Trash2 } from "lucide-react";
+import { Bookmark, Heart, Lock, Pin, ImagePlus, MessageCircle, MoreHorizontal, Play, Send, Trash2, Video } from "lucide-react";
 import Avatar from "./Avatar";
 import Report, { block, type Flag } from "./Report";
 import Reason, { type Case } from "./Reason";
@@ -10,6 +10,7 @@ import Badges, { Official } from "./Badges";
 import ClipRecorder, { type Clip } from "./ClipRecorder";
 import { db } from "@/lib/supabase";
 import { fitImage } from "@/lib/image";
+import { dropVideo, putVideo, readVideo, videoUrl, type Film } from "@/lib/video";
 import { dropSong, LONG, NORMAL, putSong, songUrl } from "@/lib/audio";
 import { track, usePremium } from "@/lib/premium";
 import { findSpotify, NAMES, useSpotify } from "@/lib/spotify";
@@ -18,15 +19,15 @@ import StickerPicker, { Sticker } from "./premium/Sticker";
 
 type Person = { name: string; plus: string; role: string; official: boolean; tags: string[]; badges: string[] };
 export const KINDS = [["post", "Post", ""], ["idea", "Idea spark", "Share a riff, beat or lyric for others to build on"], ["feedback", "Feedback wanted", "Say what you want feedback on"], ["collab", "Looking for", "Who do you need? e.g. a vocalist for an indie track"], ["practice", "Practice", "What did you practise today?"], ["story", "Behind the track", "Tell the story behind the song"]] as const;
-type Row = { id: string; plus_only: boolean; reactions: { member: string; sticker: string }[]; author: string; kind: string; audio: string; parent: string | null; body: string; created_at: string; profiles: Person | null; likes: { author: string }[]; comments: { id: string; body: string; author: string; created_at: string; profiles: { name: string; official: boolean } | null }[] };
-type Props = { pins?: string[]; tag?: string; by?: string; following?: boolean; swipe?: boolean; compose?: boolean; savedOnly?: boolean; songs?: boolean; kind?: string };
+type Row = { id: string; plus_only: boolean; reactions: { member: string; sticker: string }[]; author: string; kind: string; audio: string; video: string; parent: string | null; body: string; created_at: string; profiles: Person | null; likes: { author: string }[]; comments: { id: string; body: string; author: string; created_at: string; profiles: { name: string; official: boolean } | null }[] };
+type Props = { pins?: string[]; tag?: string; by?: string; following?: boolean; swipe?: boolean; compose?: boolean; savedOnly?: boolean; songs?: boolean; videos?: boolean; kind?: string };
 const PAGE = 15, REASONS = ["Harassment or hate", "Spam", "Stolen music or images", "Other rule break"];
 const ago = (iso: string) => { const s = (Date.now() - new Date(iso).getTime()) / 1000; return s < 60 ? "Just now" : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : s < 604800 ? `${Math.floor(s / 86400)}d ago` : new Date(iso).toLocaleDateString([], { dateStyle: "medium" }); };
 const like = (v: string) => v.replace(/[\\%_]/g, "\\$&");
 const Text = ({ body }: { body: string }) => <>{body.split(/(#[\p{L}\p{N}_]+)/gu).map((part, i) => part.startsWith("#") && part.length > 1 ? <Link key={i} href={`/community?tag=${encodeURIComponent(part.slice(1).toLowerCase())}`} className="text-purple hover:underline">{part}</Link> : part)}</>;
 
-export default function LiveFeed({ tag = "", by = "", following = false, swipe = false, compose = true, savedOnly = false, songs = false, kind = "", pins }: Props) {
-  const [type, setType] = useState("post"), [clip, setClip] = useState<Clip | null>(null), [parent, setParent] = useState<Row | null>(null), form = useRef<HTMLFormElement>(null);
+export default function LiveFeed({ tag = "", by = "", following = false, swipe = false, compose = true, savedOnly = false, songs = false, videos = false, kind = "", pins }: Props) {
+  const [type, setType] = useState("post"), [clip, setClip] = useState<Clip | null>(null), [film, setFilm] = useState<Film | null>(null), [parent, setParent] = useState<Row | null>(null), form = useRef<HTMLFormElement>(null);
   const [rows, setRows] = useState<Row[]>([]), [me, setMe] = useState(""), [limit, setLimit] = useState(PAGE), [more, setMore] = useState(false);
   const [images, setImages] = useState<Record<string, string>>({}), [faces, setFaces] = useState<Record<string, string>>({});
   const [menu, setMenu] = useState(""), [open, setOpen] = useState(""), [saved, setSaved] = useState<string[]>([]), [shown, setShown] = useState("");
@@ -41,9 +42,10 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
     const user = (await db.auth.getSession()).data.session?.user;
     if (!user) return setNote("Sign in to see and share posts.");
     setMe(user.id);
-    let query = db.from("posts").select("id,author,kind,audio,parent,body,created_at,plus_only,reactions(member,sticker),profiles!posts_author_fkey(name,role,official,tags,badges,plus),likes(author),comments(id,body,author,created_at,profiles(name,official))").eq("removed", false);
+    let query = db.from("posts").select("id,author,kind,audio,video,parent,body,created_at,plus_only,reactions(member,sticker),profiles!posts_author_fkey(name,role,official,tags,badges,plus),likes(author),comments(id,body,author,created_at,profiles(name,official))").eq("removed", false);
     if (by) query = query.eq("author", by);
     if (songs) query = query.neq("audio", "");
+    if (videos) query = query.neq("video", "");
     if (kind) query = query.eq("kind", kind);
     if (tag) query = query.ilike("body", `%#${like(tag)}%`);
     if (pinKey !== undefined) query = query.in("id", pinKey.split(","));
@@ -61,12 +63,12 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
     if (error) return setNote(`Couldn’t load posts: ${error.message}`);
     const list = (data as unknown as Row[]).slice(0, limit);
     list.forEach((p) => p.comments.sort((a, b) => a.created_at.localeCompare(b.created_at)));
-    setRows(list); setMore(data.length > limit); setNote((n) => list.length ? (n === "Posted!" || n.startsWith("Reported") ? n : "") : songs ? "No songs yet. Make one in Tunio, then upload it from the Studio page." : "No posts here yet.");
+    setRows(list); setMore(data.length > limit); setNote((n) => list.length ? (n === "Posted!" || n.startsWith("Reported") ? n : "") : songs ? "No songs yet. Make one in Tunio, then upload it from the Studio page." : videos ? "No videos yet. Post the first one!" : "No posts here yet.");
     // Pictures are big, so each one is fetched once instead of on every refresh.
     const pics = list.map((p) => p.id).filter((x) => !have.current.images.has(x)), people = Array.from(new Set(list.flatMap((p) => [p.author, ...p.comments.map((c) => c.author)]))).filter((x) => !have.current.faces.has(x));
     if (pics.length) { const { data: d } = await db.from("posts").select("id,image").in("id", pics); if (d) { d.forEach((x) => have.current.images.add(x.id)); setImages((o) => ({ ...o, ...Object.fromEntries(d.map((x) => [x.id, x.image])) })); } }
     if (people.length) { const { data: d } = await db.from("profiles").select("id,avatar").in("id", people); if (d) { d.forEach((x) => have.current.faces.add(x.id)); setFaces((o) => ({ ...o, ...Object.fromEntries(d.map((x) => [x.id, x.avatar])) })); } }
-  }, [by, tag, following, savedOnly, songs, kind, limit, pinKey]);
+  }, [by, tag, following, savedOnly, songs, videos, kind, limit, pinKey]);
   useEffect(() => {
     load();
     const t = setInterval(() => { if (!document.hidden) load(); }, 20000);
@@ -79,18 +81,22 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
     return !error;
   };
   const share = async (e: React.FormEvent) => {
-    e.preventDefault(); if (busy || (!text.trim() && !image && !clip)) return;
+    e.preventDefault(); if (busy || (!text.trim() && !image && !clip && !film)) return;
     setBusy(true);
-    let audio = "";
+    let audio = "", video = "";
+    if (film) {
+      setNote("Uploading your video. Keep this page open…");
+      const { path, error } = await putVideo(me, film); if (error) { setBusy(false); return setNote(`Your video didn’t upload: ${error.message}`); } video = path;
+    }
     if (clip) {
       const { path, error } = await putSong(me, clip.blob, clip.ext, clip.type); audio = path;
       if (error) { setBusy(false); return setNote(`Your clip didn’t upload: ${error.message}`); }
     }
-    if (await run(db!.from("posts").insert({ body: text.trim() || (clip ? "🎵" : "📷"), image, audio, kind: type, parent: parent?.id ?? null, ...(only && tier === "artist" ? { plus_only: true } : {}) }))) { setText(""); setImage(""); setClip(null); setParent(null); setType("post"); setOnly(false); setNote("Posted!"); }
-    else if (audio) await dropSong(audio);
+    if (await run(db!.from("posts").insert({ body: text.trim() || (film ? "🎬" : clip ? "🎵" : "📷"), image: film ? film.poster : image, audio, ...(video ? { video } : {}), kind: type, parent: parent?.id ?? null, ...(only && tier === "artist" ? { plus_only: true } : {}) }))) { setText(""); setImage(""); setClip(null); if (film) URL.revokeObjectURL(film.url); setFilm(null); setParent(null); setType("post"); setOnly(false); setNote("Posted!"); }
+    else { if (audio) await dropSong(audio); if (video) await dropVideo(video); }
     setBusy(false);
   };
-  const drop = async (p: Row) => { if (await run(db!.from("posts").delete().eq("id", p.id)) && p.audio) await dropSong(p.audio); };
+  const drop = async (p: Row) => { if (await run(db!.from("posts").delete().eq("id", p.id)) ) { if (p.audio) await dropSong(p.audio); if (p.video) await dropVideo(p.video); } };
   const build = (p: Row) => { setParent(p); setType("idea"); form.current?.scrollIntoView({ behavior: "smooth", block: "center" }); form.current?.querySelector("textarea")?.focus({ preventScroll: true }); };
   const pin = async (p: Row, on: boolean) => { const { error } = await db!.rpc("pin_post", { p: p.id, on_: on }); await usePremium.getState().load(); setNote(error?.message ?? (on ? "Pinned to your profile." : "Unpinned.")); dispatchEvent(new Event("musi-pins")); };
   const react = (p: Row, sticker: string) => { const mine = p.reactions?.find((r) => r.member === me); run((async () => { if (mine) { const r = await db!.from("reactions").delete().match({ post: p.id, member: me }); if (r.error || mine.sticker === sticker) return r; } return db!.from("reactions").insert({ post: p.id, sticker }); })()); };
@@ -115,10 +121,12 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
         {parent && <p className="mb-2 flex items-center gap-2 rounded-lg bg-purple/20 px-3 py-2">Building on {parent.profiles?.name}’s idea<button type="button" className="ml-auto underline" onClick={() => setParent(null)}>Cancel</button></p>}
         <textarea aria-label="New post" rows={2} maxLength={1000} placeholder={hint || "Share something with everyone… add #hashtags"} value={text} onChange={(e) => setText(e.target.value)} className="w-full resize-none bg-transparent text-base outline-none" />
         {image && <div className="relative mb-3 w-fit"><img src={image} alt="Preview" className="max-h-56 rounded-xl" /><button type="button" aria-label="Remove photo" onClick={() => setImage("")} className="absolute right-2 top-2 rounded-full bg-black/70 p-1.5"><Trash2 size={16} /></button></div>}
-        <ClipRecorder max={tier === "artist" ? LONG : NORMAL} clip={clip} onClip={setClip} onNote={setNote} />
-        {clip && <p className="mb-2 text-xs text-slate-400">Only share music you made or have permission to use.</p>}
-        <div className="flex items-center justify-between border-t border-line pt-3"><label className="flex cursor-pointer items-center gap-2 text-purple"><ImagePlus size={20} />Photo<input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) try { setImage(await fitImage(f)); } catch { setNote("Try a JPG or PNG picture."); } }} /></label>
-          {tier === "artist" && <label className="ml-4 flex cursor-pointer items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />Only for musi+ members</label>}<span className="ml-auto mr-3 text-xs text-slate-500">{text.length > 800 && `${1000 - text.length} left`}</span><button disabled={busy || (!text.trim() && !image && !clip)} className="rounded-full bg-purple px-6 py-1.5 font-semibold disabled:opacity-40">{busy ? "Posting…" : "Post"}</button></div></form>}
+        {film && <div className="relative mb-3 w-fit"><video controls playsInline src={film.url} poster={film.poster} className="max-h-72 max-w-full rounded-xl" /><button type="button" aria-label="Remove video" onClick={() => { URL.revokeObjectURL(film.url); setFilm(null); }} className="absolute right-2 top-2 rounded-full bg-black/70 p-1.5"><Trash2 size={16} /></button></div>}
+        {!film && <ClipRecorder max={tier === "artist" ? LONG : NORMAL} clip={clip} onClip={setClip} onNote={setNote} />}
+        {(clip || film) && <p className="mb-2 text-xs text-slate-400">Only share music and videos you made or have permission to use.</p>}
+        <div className="flex items-center justify-between border-t border-line pt-3">{!film && <label className="flex cursor-pointer items-center gap-2 text-purple"><ImagePlus size={20} />Photo<input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) try { setImage(await fitImage(f)); } catch { setNote("Try a JPG or PNG picture."); } }} /></label>}
+          {!film && !image && !clip && <label className="ml-4 flex cursor-pointer items-center gap-2 text-purple"><Video size={20} />Video<input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" className="sr-only" disabled={busy} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setNote("Getting your video ready…"); try { setFilm(await readVideo(f)); setNote(""); } catch (x) { setNote((x as Error).message); } }} /></label>}
+          {tier === "artist" && <label className="ml-4 flex cursor-pointer items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />Only for musi+ members</label>}<span className="ml-auto mr-3 text-xs text-slate-500">{text.length > 800 && `${1000 - text.length} left`}</span><button disabled={busy || (!text.trim() && !image && !clip && !film)} className="rounded-full bg-purple px-6 py-1.5 font-semibold disabled:opacity-40">{busy ? "Posting…" : "Post"}</button></div></form>}
       <p aria-live="polite" className="text-purple empty:hidden">{note}</p>
       <div className={swipe ? "h-[calc(100dvh-11rem)] snap-y snap-mandatory space-y-3 overflow-y-auto rounded-2xl" : "space-y-4"}>
         {rows.map((p) => { const liked = p.likes.some((l) => l.author === me), who = p.profiles?.name ?? "Member", pic = images[p.id], label = KINDS.find((k) => k[0] === p.kind && k[0] !== "post")?.[1], to = `/user?id=${p.author}`; return (
@@ -128,11 +136,11 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
               <button aria-label="Post options" aria-expanded={menu === p.id} className="p-2" onClick={() => setMenu(menu === p.id ? "" : p.id)}><MoreHorizontal /></button>
               {menu === p.id && <div className="glass absolute right-4 top-14 z-10 flex flex-col items-start gap-2 p-3">{p.profiles?.official && p.author !== me ? <>{staff && <button className="font-semibold text-red-400" onClick={() => { setMenu(""); setItem({ kind: "remove", id: p.id, name: who }); }}>Remove this post</button>}{!staff && <span className="text-slate-400">Posted by the Musi team</span>}</> : p.author === me ? <><button onClick={() => { setMenu(""); pin(p, !myPins.includes(p.id)); }}>{myPins.includes(p.id) ? "Unpin from my profile" : "Pin to my profile"}</button><button className="text-red-400" onClick={() => { if (confirm("Delete this post?")) drop(p); setMenu(""); }}>Delete post</button></>
                 : <>{staff && p.profiles?.role !== "founder" && <><button className="font-semibold text-red-400" onClick={() => { setMenu(""); setItem({ kind: "remove", id: p.id, name: who }); }}>Remove this post</button><button className="font-semibold text-red-400" onClick={() => { setMenu(""); setItem({ kind: "ban", id: p.author, name: who }); }}>Ban {who}</button></>}{REASONS.map((reason) => <button key={reason} onClick={async () => { setMenu(""); if (await run(db!.from("reports").insert({ post: p.id, reason }))) setNote("Reported to the admins. Thank you."); }}>Report: {reason}</button>)}<button onClick={async () => { setMenu(""); const n = await block(p.author, who); if (n) load().then(() => setNote(n)); }}>Block {who}</button></>}</div>}</header>
-            {pic ? <button className={`block w-full bg-black ${swipe ? "min-h-0 flex-1" : ""}`} aria-label="View photo" onClick={() => setShown(pic)} onDoubleClick={() => { setShown(""); if (!liked) toggleLike(p); }}><img src={pic} alt="" className={`w-full object-contain ${swipe ? "h-full" : "max-h-[560px]"}`} /></button> : swipe && <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-gradient-to-br from-purple/40 to-fuchsia-950 p-8 text-center text-2xl font-bold"><p className="whitespace-pre-wrap break-words"><Text body={p.body} /></p></div>}
+            {p.video ? <div className={`bg-black ${swipe ? "min-h-0 flex-1" : ""}`}><video controls playsInline preload="none" poster={pic || undefined} src={videoUrl(p.video)} aria-label={`Video by ${who}`} className={`w-full object-contain ${swipe ? "h-full" : "max-h-[560px] min-h-56"}`} onPlay={(e) => document.querySelectorAll<HTMLMediaElement>("audio,video").forEach((a) => { if (a !== e.currentTarget && !a.srcObject) a.pause(); })} /></div> : pic ? <button className={`block w-full bg-black ${swipe ? "min-h-0 flex-1" : ""}`} aria-label="View photo" onClick={() => setShown(pic)} onDoubleClick={() => { setShown(""); if (!liked) toggleLike(p); }}><img src={pic} alt="" className={`w-full object-contain ${swipe ? "h-full" : "max-h-[560px]"}`} /></button> : swipe && <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-gradient-to-br from-purple/40 to-fuchsia-950 p-8 text-center text-2xl font-bold"><p className="whitespace-pre-wrap break-words"><Text body={p.body} /></p></div>}
             <div className={`space-y-3 p-4 ${swipe && open === p.id ? "max-h-[50%] overflow-y-auto" : ""}`}>
               {(label || p.parent || p.plus_only || pins) && <p className="flex flex-wrap gap-2 text-xs">{label && <span className="rounded-full bg-purple/25 px-3 py-1 font-semibold text-purple">{label}</span>}{pins && <span className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1"><Pin size={12} />Pinned</span>}{p.plus_only && <span className="flex items-center gap-1 rounded-full bg-purple/25 px-3 py-1 font-semibold text-purple"><Lock size={12} />musi+ members only</span>}{p.parent && <span className="rounded-full bg-teal/20 px-3 py-1 text-teal">Builds on {rows.find((x) => x.id === p.parent)?.profiles?.name ?? "another member"}’s idea</span>}</p>}
-              {p.audio && <audio controls preload="none" className="h-11 w-full" src={songUrl(p.audio)} onTimeUpdate={(e) => heard(p, e.currentTarget)} onEnded={(e) => { if (!next) return; const all = Array.from(document.querySelectorAll<HTMLAudioElement>("article audio")), n = all[all.indexOf(e.currentTarget) + 1]; n?.play().catch(() => {}); n?.scrollIntoView({ block: "center", behavior: "smooth" }); }} onPlay={(e) => document.querySelectorAll("audio").forEach((a) => { if (a !== e.currentTarget) a.pause(); })} />}
-              {!["📷", "🎵"].includes(p.body) && (!swipe || pic) && <p className={`whitespace-pre-wrap break-words text-base ${swipe ? "line-clamp-3" : ""}`}><Text body={p.body} /></p>}
+              {p.audio && <audio controls preload="none" className="h-11 w-full" src={songUrl(p.audio)} onTimeUpdate={(e) => heard(p, e.currentTarget)} onEnded={(e) => { if (!next) return; const all = Array.from(document.querySelectorAll<HTMLAudioElement>("article audio")), n = all[all.indexOf(e.currentTarget) + 1]; n?.play().catch(() => {}); n?.scrollIntoView({ block: "center", behavior: "smooth" }); }} onPlay={(e) => document.querySelectorAll<HTMLMediaElement>("audio,video").forEach((a) => { if (a !== e.currentTarget && !a.srcObject) a.pause(); })} />}
+              {!["📷", "🎵", "🎬"].includes(p.body) && (!swipe || pic || p.video) && <p className={`whitespace-pre-wrap break-words text-base ${swipe ? "line-clamp-3" : ""}`}><Text body={p.body} /></p>}
               {(() => { const r = findSpotify(p.body); return r && <button className="flex w-full items-center gap-3 rounded-2xl bg-line p-3 text-left hover:bg-white/10" onClick={() => useSpotify.getState().play(r)}><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-purple"><Play size={20} /></span><span><b className="block">Listen here</b><small className="text-slate-400">{NAMES[r.kind]} on Spotify</small></span></button>; })()}
               <div className="flex items-center gap-5">
                 <button aria-label="Like" aria-pressed={liked} className="flex items-center gap-2" onClick={() => toggleLike(p)}><Heart className={liked ? "fill-pink-500 text-pink-500" : ""} />{p.likes.length}</button>
