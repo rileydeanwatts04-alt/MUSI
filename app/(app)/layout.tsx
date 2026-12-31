@@ -7,6 +7,7 @@ import Updates from "@/components/Updates";
 import { roleOf, useAuth } from "@/lib/auth";
 import Player from "@/components/spotify/Player";
 import { useSpotify } from "@/lib/spotify";
+import Back from "@/components/Back";
 import Gift from "@/components/Gift";
 import Mascot from "@/components/Mascot";
 import Avatar from "@/components/Avatar";
@@ -64,6 +65,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Updates />
         {ready && user && <Calls />}
         {ready && user && <Gift />}
+        {ready && user && <Back />}
         {ready && helper && <div className={spotify ? "max-xl:hidden" : /^\/(groups|live|events|collaborate|messages|ultra)/.test(path) ? "max-md:hidden" : "contents"}><Mascot /></div>}
         {menu && <div className="glass absolute inset-x-3 bottom-20 z-50 grid max-h-[70vh] grid-cols-3 gap-2 overflow-y-auto p-3 md:hidden">{nav.map(([Icon, label, href]) => <Link key={label} href={href} onClick={() => setMenu(false)} className="flex flex-col items-center gap-2 rounded-xl bg-line p-3 text-center text-xs"><Icon size={20} />{label}</Link>)}</div>}
         <nav aria-label="Main" className="flex shrink-0 border-t border-white/5 bg-[#110e18] pb-[env(safe-area-inset-bottom)] md:hidden">{nav.filter(([, l]) => ["Home", "Community", "Gigs", "Profile"].includes(l)).map(([Icon, label, href]) => <Link key={label} href={href} aria-current={path.startsWith(href) ? "page" : undefined} className={`flex flex-1 flex-col items-center gap-1 py-3 text-[11px] ${path.startsWith(href) ? "text-purple" : "text-slate-400"}`}><Icon size={22} />{label}</Link>)}<button aria-expanded={menu} onClick={() => setMenu(!menu)} className="flex flex-1 flex-col items-center gap-1 py-3 text-[11px] text-slate-400"><Menu size={22} />More</button></nav>

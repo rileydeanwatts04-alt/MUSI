@@ -1,0 +1,23 @@
+// One friendly email to people who asked for it and haven't opened Musi for two weeks. POST takes no instructions, so calling it can't send anything else.
+// The link in the email turns these emails off.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6.9.16";
+const SITE = "https://rileydeanwatts04-alt.github.io/MUSI/", US = "musisupport@gmail.com", ME = `${Deno.env.get("SUPABASE_URL")}/functions/v1/comeback`;
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), say = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
+const safe = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+type Miss = { name: string; email: string; token: string; followers: number; likes: number; comments: number };
+Deno.serve(async (req) => {
+  const off = new URL(req.url).searchParams.get("off") ?? "";
+  if (off) { if (!/^[0-9a-f-]{36}$/i.test(off)) return new Response("That link isn't right.", { status: 400 }); const { error } = await db.rpc("visit_stop", { t: off }); return new Response(error ? "That didn't work. Try again in a minute, or turn it off in Musi's Settings." : "Done. You won't get these emails from Musi any more.", { status: error ? 500 : 200, headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
+  if (req.method !== "POST") return say({ error: "No" }, 405);
+  const { data: saved } = await db.rpc("mail_key"), pass = (saved ?? "").replace(/\s/g, ""); if (!pass) return say({ sent: 0, note: "The Musi email isn't connected" });
+  const mail = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: US, pass } }); try { await mail.verify(); } catch (e) { console.error("comeback:", (e as { code?: string }).code); return say({ sent: 0, note: "The Musi email didn't answer" }); }
+  const { data, error } = await db.rpc("visit_take"); if (error) return say({ error: "list" }, 500); let sent = 0;
+  for (const m of (data ?? []) as Miss[]) {
+    const news = [m.followers && many(m.followers, "person followed you", "people followed you"), m.likes && many(m.likes, "like on your posts", "likes on your posts"), m.comments && many(m.comments, "new comment", "new comments")].filter(Boolean) as string[], stop = `${ME}?off=${m.token}`, name = m.name.replace(/[\r\n]/g, " ").slice(0, 60);
+    const lead = news.length ? "Here's what you've missed since you were last on Musi:" : "It's been a couple of weeks since you were last on Musi, and there are new things to try.";
+    try { await mail.sendMail({ from: `"Musi" <${US}>`, replyTo: US, to: m.email, subject: "Here's what's new on Musi", headers: { "List-Unsubscribe": `<${stop}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }, text: `Hi ${name},\n\n${lead}\n${news.map((n) => `- ${n}`).join("\n")}\n\nOpen Musi and it'll show you everything that's new.\n\nDon't have it on this computer? ${SITE}\n\nThe Musi team\n\nYou asked for this email in Settings. Stop getting it: ${stop}`,
+      html: `<!doctype html><html lang="en"><body style="margin:0;background:#f5f2fa;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#170f29"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden"><tr><td style="background:#5b21b6;padding:34px 32px;color:#ffffff"><div style="font-size:26px;font-weight:bold">musi</div><h1 style="margin:22px 0 0;font-size:32px;line-height:1.15">Hi ${safe(name)}, here's what's new</h1></td></tr><tr><td style="padding:30px 32px;font-size:16px;line-height:1.6"><p style="margin:0 0 18px">${lead}</p>${news.length ? `<ul style="margin:0 0 22px;padding-left:22px;font-size:18px;font-weight:bold">${news.map((n) => `<li style="margin:6px 0">${n}</li>`).join("")}</ul>` : ""}<p style="margin:0 0 22px">Open Musi and it'll show you everything that's new.</p><p style="margin:0">Don't have it on this computer? <a href="${SITE}" style="color:#5b21b6">Get it here</a>.</p></td></tr><tr><td style="padding:0 32px 30px;font-size:13px;color:#5c5470">You asked for this email in Settings. <a href="${stop}" style="color:#5c5470">Stop getting it</a></td></tr></table></td></tr></table></body></html>` }); sent++; } catch (e) { console.error("comeback mail:", (e as { code?: string }).code); }
+  }
+  return say({ sent });
+});
