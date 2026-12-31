@@ -29,6 +29,7 @@ header nav{display:contents}@media(max-width:820px){header nav{display:none}}@me
 @media(max-width:820px){.wait .in{grid-template-columns:minmax(0,1fr)}.wait{align-items:start}}@media(max-width:480px){.ask{flex-direction:column}.ask input{flex:none;width:100%}}
 </style></head><body>
 
+<p id="inv" hidden style="margin:0;padding:16px 20px;background:#fcd34d;color:#2b1500;text-align:center;font-weight:700;font-size:18px"></p>
 <section class="band wait" id="wait"><div class="in"><div><img src="musi.png" alt="Musi"><h1>Musi opens on 15 January</h1><p class="sub">The app for people who make music. Coming to MacBook and Windows.</p><div class="clock" id="clock" role="timer" aria-label="Time until Musi opens"></div>
 <div id="ask"><label for="mail">Get an email when it’s out</label><div class="ask"><input id="mail" type="email" autocomplete="email" maxlength="200" placeholder="you@example.com"><a class="btn" id="join" href="#wait" role="button">Remind me</a></div><p class="small">One email on launch day, then we delete your address.</p></div><p class="said" id="said" role="status"></p><div class="early" id="early"><label for="word">Got the password? Get in early</label><div class="ask"><input id="word" type="password" placeholder="Password" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60"><button class="btn" id="enter" type="button">Open Musi</button></div><p class="said" id="nope" role="alert"></p></div><p class="foot">Follow <a href="https://www.tiktok.com/@musiformusicians" target="_blank" rel="noopener">@musiformusicians</a> on TikTok, or email <a href="mailto:musisupport@gmail.com">musisupport@gmail.com</a></p></div>
 <video controls playsinline preload="none" poster="film.jpg" src="https://rileydeanwatts04-alt.github.io/MUSI/film.mp4" aria-label="The Musi film, 32 seconds, with captions"></video></div></section>
@@ -70,5 +71,6 @@ document.getElementById('pick').innerHTML=all.map(([o,n,t,f],k)=>`<a class="${o=
 const main=document.getElementById('main'),hint=document.getElementById('hint');
 if(os){const a=all.find(x=>x[0]===os);main.href=at+a[3];main.textContent='Download for '+(os==='win'?'Windows':'Mac');if(os==='mac')hint.textContent='For Macs with an Apple chip, macOS 11 or later. Older Mac? See Download.'}
 if(phone){hint.textContent='Musi is for Mac and Windows first. The phone version is coming soon.'}
-}</script>
+}
+{const c=new URLSearchParams(location.search).get('invite');if(c&&/^[A-Za-z0-9]{6}$/.test(c)){const p=document.getElementById('inv');p.textContent='You’ve been invited! Your code is '+c.toUpperCase()+'. Join Musi, open Invite in the menu and type it in.';p.hidden=false}}</script>
 </body></html>
