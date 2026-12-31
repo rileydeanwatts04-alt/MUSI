@@ -53,3 +53,6 @@ input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea{m
 .stk{animation:pl-pop .45s cubic-bezier(.2,1.6,.4,1) both}.stk:hover{animation:pl-ring 1s ease-in-out}@keyframes pl-pop{from{transform:scale(.3);opacity:0}}
 .pl-hero{background:radial-gradient(70% 120% at 90% 0,#c026d3aa,transparent 60%),linear-gradient(130deg,#5b21b6,#2e1065 60%,#160c2b);background-size:140% 140%;animation:pl-drift 12s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){.plus-badge,.t-aurora,.t-stardust,.t-stage,.fr-spin:before,.look-aurora,.bell-bounce,.note-bounce,.stk,.stk:hover,.pl-hero{animation:none!important}}
+
+/* Phones: stops the screen zooming in when you tap a box to type */
+@media(pointer:coarse){input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}

@@ -1,0 +1,1 @@
+{ "appId": "com.musi.app", "appName": "Musi", "webDir": "web", "backgroundColor": "#0b0911", "ios": { "contentInset": "never", "allowsLinkPreview": false } }
