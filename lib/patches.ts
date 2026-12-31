@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "6.1", title: "Book anyone", changes: ["There’s a Book button on everyone’s profile now", "Don’t want one? Turn it off in Bookings, under Get booked"] },
   { version: "6.0", title: "Musi for everyone", changes: ["A new Accessibility page, in the menu and before you sign in", "Dyslexia font, two more easy-to-read fonts, and bigger text", "Colour tints, a reading ruler and more space between letters", "A Listen button that reads the page out loud", "High contrast, softer colours, underlined links and bigger buttons", "Stop all movement, or hide the mascot"] },
   { version: "5.9", title: "The map is 3D now", changes: ["Spin the globe, then fly all the way down to 3D buildings", "Press a gig to fly there", "Turn the map to see around you", "Prefer the old one? Press Flat map"] },
   { version: "5.8", title: "Support emails from Musi", changes: ["Replies from the Musi team now only come from musisupport@gmail.com", "Admins no longer reply from their own email"] },
