@@ -1,0 +1,17 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { MicVocal } from "lucide-react";
+import { FOUNDER, useAuth } from "@/lib/auth";
+import { call } from "@/lib/explore";
+import { db } from "@/lib/supabase";
+type State = { total: number; full_at: string | null; going: boolean; note: string; key: boolean };
+// On the Admin page: how many karaoke songs there are, and the free key that brings in the whole catalogue.
+export default function SongList() {
+  const [s, setS] = useState<State | null>(null), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [open, setOpen] = useState(false), founder = useAuth((x) => x.user === FOUNDER);
+  const load = useCallback(() => call<State>("sing_state_get").then(({ data }) => setS(data)), []); useEffect(() => { load(); }, [load]);
+  if (!s) return null;
+  const save = async (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); const f = e.currentTarget, key = String(new FormData(f).get("key")); setBusy(true); setNote("Checking with YouTube. This can take a minute…"); const { data, error } = await db!.functions.invoke("karaoke", { body: { setkey: key } }); setBusy(false); const bad = data?.error ?? (error ? "Couldn’t reach Musi. Try again." : ""); setNote(bad || "Connected. The songs are coming in now. It can take an hour or two for all of them."); if (!bad) { f.reset(); setOpen(false); } load(); };
+  return <section className="glass space-y-4 p-5"><h2 className="flex items-center gap-2 text-lg font-semibold"><MicVocal className="text-purple" />Karaoke songs</h2><p><b>{s.total.toLocaleString("en-GB")}</b> songs in SING. {s.key ? (s.going ? "More are coming in now." : s.full_at ? "The list checks itself every day." : "Waiting for the first full check.") : "Only a starter set until the YouTube key is connected."}</p>{s.note && <p className="text-amber-300">{s.note}</p>}<p role="status" className="text-purple empty:hidden">{note}</p>
+    {founder && !open && <button className={`chip !px-5 ${s.key ? "" : "!bg-purple"}`} onClick={() => setOpen(true)}>{s.key ? "Change the YouTube key" : "Get the whole catalogue"}</button>}
+    {founder && open && <form autoComplete="off" onSubmit={save} className="space-y-3"><ol className="list-decimal space-y-1 pl-5"><li>Sign in at <a className="underline" href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">Google Cloud</a> and create a project called Musi. It’s free, and you don’t need a card.</li><li>Open <a className="underline" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">YouTube Data API v3</a> and press Enable.</li><li>Open <a className="underline" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Credentials</a>, press Create credentials, then API key. Limit it to YouTube Data API v3 if it asks.</li><li>Paste the key here.</li></ol><input name="key" type="password" required autoComplete="new-password" spellCheck={false} aria-label="YouTube key" placeholder="YouTube key" className="w-full rounded-xl bg-line px-4 py-2.5" /><div className="flex gap-2"><button disabled={busy} className="chip !bg-purple !px-6">{busy ? "Checking…" : "Connect"}</button><button type="button" className="chip !px-5" onClick={() => setOpen(false)}>Cancel</button></div><p className="text-sm text-slate-300">It’s locked away and nobody can read it back. Never send it to anyone.</p></form>}</section>;
+}

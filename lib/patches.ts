@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "7.3", title: "musi SING", changes: ["Karaoke inside Musi, with chart songs from Zoom Karaoke, Party Tyme, KaraFun and Stingray", "Sing on your own, start a duet, or let up to 8 people join a group song", "Sing rooms: sing live with friends and take turns", "Find it in the menu, under SING"] },
   { version: "7.2", title: "Artist passports", changes: ["A musiVISION passport for artists representing their country, with their flag and song", "It gets a stamp for every show they perform in. Find it in Passport"] },
   { version: "7.1", title: "Representing", changes: ["Country badges now say who you’re representing", "musiVISION Council badge, and a Council pass in Passport"] },
   { version: "7.0", title: "musiVISION", changes: ["Our own international music contest: one artist for each country, live shows and one champion", "Apply to represent your country when it opens", "Vote, cheer, predict the winner and stamp your musiVISION passport", "The champion gets musi ULTRA for life and a place in the Hall of Fame"] },
