@@ -44,8 +44,8 @@ function Today() {
 }
 // Only shows once Duet is open. The server decides, not this button.
 function DuetCard() {
-  const [on, setOn] = useState(false), router = useRouter(); useEffect(() => { call<{ on: boolean }>("duet_get").then(({ data }) => setOn(!!data?.on)); }, []);
-  return on ? <button onClick={() => router.push("/duet")} className="block w-full rounded-[28px] bg-gradient-to-br from-[#db2777] to-[#4c1d95] p-7 text-left text-white"><b className="block text-4xl font-extrabold">Duet</b><span className="text-lg">Dating for people who love music. Over 18s only.</span></button> : null;
+  const [on, setOn] = useState(false), router = useRouter(); useEffect(() => { call<{ open: boolean }>("duet_get").then(({ data }) => setOn(!!data?.open)); }, []);
+  return on ? <button onClick={() => router.push("/duet")} className="block w-full rounded-[28px] bg-gradient-to-br from-[#0891b2] to-[#6d28d9] p-7 text-left text-white"><b className="block text-4xl font-extrabold">Duet</b><span className="text-lg">Find music friends, bandmates and gig company</span></button> : null;
 }
 function Discover() {
   const params = useSearchParams(), q = params.get("tab") ?? "", inside = [...params.keys()].length > 1, router = useRouter(), room = [...ROOMS, ...FANS, ...OUT, ...MAKE].find((r) => r[0] === q);
