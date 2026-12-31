@@ -6,11 +6,48 @@ on:
     branches: [main]
     paths: [lib/patches.ts, "desktop/**", .github/workflows/apps.yml]
   workflow_dispatch:
-concurrency: apps
 permissions:
   contents: write
 jobs:
+  # Sends the update on an ordinary machine, so nobody waits for a Mac to be free.
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: update
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: bash scripts/export.sh
+      - name: Put the update on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -f out/home/index.html
+          VERSION=$(node -p "require('./out/version.json').version"); echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p dist; node scripts/pack-update.js out dist/update.musi
+          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            # Until the new apps are built, the download buttons give the last ones, which update themselves when opened.
+            gh release download --pattern "*.zip" --dir dist
+            NOTES="Windows: download Musi-Windows.zip, unzip it and open Musi. Mac: use Apple-Silicon for M1 or newer, Intel for older Macs. Musi keeps itself up to date after that."
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Musi $VERSION" --notes "$NOTES" --draft
+          fi
+          gh release upload "v$VERSION" dist/* --clobber
+          gh release edit "v$VERSION" --draft=false --latest
+      - name: Send it to everyone's app
+        run: |
+          set -euo pipefail
+          # Musi's server fetches update.musi from this release by itself, so no key is kept on GitHub.
+          for i in 1 2 3 4 5; do
+            R=$(curl -sS -X POST https://hhhbawzndqnnigjtlooa.supabase.co/functions/v1/publish-update || true); echo "$R"
+            echo "$R" | grep -q "\"version\":\"$VERSION\"" && exit 0; sleep 15
+          done
+          echo "::error::The apps were built, but the update didn't reach Musi."; exit 1
   apps:
+    needs: update
+    concurrency: apps
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -37,22 +74,10 @@ jobs:
           pack --platform=win32 --arch=x64 --icon=desktop/musi.ico
           mv shell/out/Musi-win32-x64 shell/out/Musi && (cd shell/out && zip -qr ../../dist/Musi-Windows.zip Musi)
           for f in dist/*.zip; do unzip -tq "$f"; done
-          node scripts/pack-update.js out dist/update.musi; ls -la dist
+          ls -la dist
       - name: Put them on the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          NOTES="Windows: download Musi-Windows.zip, unzip it and open Musi. Mac: use Apple-Silicon for M1 or newer, Intel for older Macs. Musi keeps itself up to date after that."
-          gh release view "v$VERSION" >/dev/null 2>&1 || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Musi $VERSION" --notes "$NOTES" --draft
-          gh release upload "v$VERSION" dist/*.zip dist/update.musi --clobber
-          gh release edit "v$VERSION" --draft=false --latest
-      - name: Send it to everyone's app
-        run: |
-          set -euo pipefail
-          # Musi's server fetches update.musi from this release by itself, so no key is kept on GitHub.
-          for i in 1 2 3 4 5; do
-            R=$(curl -sS -X POST https://hhhbawzndqnnigjtlooa.supabase.co/functions/v1/publish-update || true); echo "$R"
-            echo "$R" | grep -q "\"version\":\"$VERSION\"" && exit 0; sleep 15
-          done
-          echo "::error::The apps were built, but the update didn't reach Musi."; exit 1
+          gh release upload "v$VERSION" dist/*.zip --clobber
