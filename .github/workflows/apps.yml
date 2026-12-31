@@ -1,0 +1,48 @@
+# Builds the Windows and Mac apps and puts them on the Releases page, where the website's download buttons point.
+# Runs when the version at the top of lib/patches.ts or the app shell changes, or by hand from the Actions tab.
+name: Build the apps
+on:
+  push:
+    branches: [main]
+    paths: [lib/patches.ts, "desktop/**", .github/workflows/apps.yml]
+  workflow_dispatch:
+concurrency: apps
+permissions:
+  contents: write
+jobs:
+  apps:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: bash scripts/export.sh
+      - name: Package
+        run: |
+          set -euo pipefail
+          test -f out/home/index.html
+          VERSION=$(node -p "require('./out/version.json').version"); echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p shell/app dist
+          cp desktop/main.js desktop/start.html shell/app/ && cp -R out shell/app/web
+          echo "{\"name\":\"Musi\",\"version\":\"$VERSION.0\",\"main\":\"main.js\"}" > shell/app/package.json
+          pack() { npx --yes @electron/packager@18.3.6 shell/app Musi --electron-version=33.4.11 --app-bundle-id=com.musi.studio --out=shell/out --overwrite "$@"; }
+          for a in arm64:Apple-Silicon x64:Intel; do
+            pack --platform=darwin --arch="${a%:*}" --icon=desktop/musi.icns --extend-info=desktop/loc.plist
+            APP="shell/out/Musi-darwin-${a%:*}/Musi.app"
+            codesign --force --deep --sign - "$APP" && codesign --verify --deep "$APP"
+            ditto -c -k --keepParent "$APP" "dist/Musi-Mac-${a#*:}.zip"
+          done
+          pack --platform=win32 --arch=x64 --icon=desktop/musi.ico
+          mv shell/out/Musi-win32-x64 shell/out/Musi && (cd shell/out && zip -qr ../../dist/Musi-Windows.zip Musi)
+          for f in dist/*.zip; do unzip -tq "$f"; done; ls -la dist
+      - name: Put them on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES="Windows: download Musi-Windows.zip, unzip it and open Musi. Mac: use Apple-Silicon for M1 or newer, Intel for older Macs. Musi keeps itself up to date after that."
+          gh release view "v$VERSION" >/dev/null 2>&1 || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Musi $VERSION" --notes "$NOTES" --draft
+          gh release upload "v$VERSION" dist/*.zip --clobber
+          gh release edit "v$VERSION" --draft=false --latest
