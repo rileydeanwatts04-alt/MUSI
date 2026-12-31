@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin"><title>musi SING player</title>
+<style>html,body{margin:0;height:100%;background:#000;color:#fff;font:600 17px/1.5 system-ui,sans-serif}#p,#p iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#m{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}#m:empty{display:none}</style></head>
+<body><div id="p"><div id="y"></div></div><p id="m" role="status"></p>
+<script>
+// Shows YouTube's own player inside Musi and passes on play, pause and the time. It never touches the sound or the picture.
+let y, ready = false, want = null, video = "";
+const m = document.getElementById("m"), tell = (o) => parent !== window && parent.postMessage({ sing: 1, ...o }, "*");
+if (parent === window) m.textContent = "This player is part of the Musi app.";
+const go = (w) => { video = w.video; (w.play ? y.loadVideoById : y.cueVideoById).call(y, { videoId: w.video, startSeconds: w.start || 0 }); };
+window.onYouTubeIframeAPIReady = () => { y = new YT.Player("y", { width: "100%", height: "100%", host: "https://www.youtube-nocookie.com", playerVars: { playsinline: 1, rel: 0, origin: location.origin, enablejsapi: 1 }, events: {
+  onReady: () => { ready = true; tell({ type: "ready" }); if (want) { go(want); want = null; } },
+  onStateChange: (e) => tell({ type: "state", state: e.data, video }), onError: (e) => tell({ type: "error", code: e.data, video }), onAutoplayBlocked: () => tell({ type: "tap" }) } }); };
+addEventListener("message", (e) => { if (e.source !== parent || parent === window || !e.data || e.data.sing !== 1) return; const d = e.data;
+  if (d.do === "load" && /^[\w-]{11}$/.test(d.video)) { if (ready) go(d); else want = d; return; } if (!ready) return;
+  if (d.do === "play") y.playVideo(); if (d.do === "pause") y.pauseVideo(); if (d.do === "stop") y.stopVideo(); if (d.do === "seek" && isFinite(d.at)) y.seekTo(Math.max(0, d.at), true); if (d.do === "vol") { y.unMute(); y.setVolume(Math.max(0, Math.min(100, d.vol))); } if (d.do === "rate") y.setPlaybackRate(d.rate); });
+setInterval(() => { if (ready && y.getCurrentTime) tell({ type: "time", t: y.getCurrentTime() || 0, state: y.getPlayerState(), at: Date.now(), rate: y.getPlaybackRate() || 1, long: y.getDuration() || 0, video }); }, 100);
+const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { m.textContent = "Couldn’t reach YouTube. Check your internet and try again."; tell({ type: "error", code: 0 }); }; document.head.append(s);
+</script></body></html>
