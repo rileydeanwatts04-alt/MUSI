@@ -23,7 +23,7 @@ export async function rest(method: string, path: string, body?: Any, prefer = ""
   if (!res.ok) throw new Error(`Database: ${text.slice(0, 300)}`);
   return text ? JSON.parse(text) : null;
 }
-export const PRODUCT: Record<string, string> = { plus: "musi_plus", artist: "musi_plus_artist" };
+export const PRODUCT: Record<string, string> = { plus: "musi_plus", artist: "musi_plus_artist", ultra: "musi_ultra" };
 const tierOf = (product: string) => Object.keys(PRODUCT).find((t) => PRODUCT[t] === product);
 const iso = (s?: number | null) => (s ? new Date(s * 1000).toISOString() : null);
 

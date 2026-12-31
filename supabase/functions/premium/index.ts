@@ -21,7 +21,7 @@ async function price(t: Any) {
   try { await stripe("GET", `products/${PRODUCT[t.id]}`); } catch (e) { if ((e as Any).status !== 404) throw e; try { await stripe("POST", "products", { id: PRODUCT[t.id], name: t.name, description: t.tagline || undefined }); } catch (x) { if ((x as Any).code !== "resource_already_exists") throw x; } }
   return (await stripe("POST", "prices", { product: PRODUCT[t.id], currency: "gbp", unit_amount: t.price, recurring: { interval: "month" }, lookup_key: look }, look)).id as string;
 }
-const plan = async (id: unknown) => { if (id !== "plus" && id !== "artist") throw new Say("Pick a plan."); const [t] = await rest("GET", `tiers?id=eq.${id}&select=*`); if (!t.selling) throw new Say("That plan isn’t on sale right now."); return t; };
+const plan = async (id: unknown) => { if (id !== "plus" && id !== "artist" && id !== "ultra") throw new Say("Pick a plan."); const [t] = await rest("GET", `tiers?id=eq.${id}&select=*`); if (!t.selling) throw new Say("That plan isn’t on sale right now."); return t; };
 const current = async (c: string) => (await stripe("GET", "subscriptions", { customer: c, status: "all", limit: 20 })).data.find((s: Any) => !DONE.includes(s.status) && s.status !== "incomplete" && Object.values(PRODUCT).includes(s.items.data[0]?.price.product));
 const need = async (c: string) => { const s = await current(c); if (!s) throw new Say("You don’t have a paid membership to change."); return s; };
 // A planned downgrade is held in a Stripe schedule. Let go of it before making any other change.

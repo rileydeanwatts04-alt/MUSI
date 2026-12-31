@@ -56,3 +56,5 @@ input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea{m
 
 /* Phones: stops the screen zooming in when you tap a box to type */
 @media(pointer:coarse){input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
+
+.print-sheet{display:none}@media print{html,body{height:auto!important;overflow:visible!important;background:#fff!important}body:has(>.print-sheet)>:not(.print-sheet){display:none!important}.print-sheet{display:block!important;border-radius:0!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}

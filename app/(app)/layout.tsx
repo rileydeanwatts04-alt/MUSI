@@ -12,8 +12,8 @@ import { db } from "@/lib/supabase";
 import { usePremium } from "@/lib/premium";
 import { lookOf } from "@/lib/looks";
 import { useStudio } from "@/lib/store";
-import { AudioLines, Compass, MessagesSquare, Radio, Bell, Mail, Crown, Folder, Music2, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
-const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [Mail, "Messages", "/messages"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [Music2, "Spotify", "/spotify"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Crown, "musi+", "/premium"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
+import { AudioLines, Compass, MessagesSquare, Radio, Gem, Bell, Mail, Crown, Folder, Music2, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
+const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [Mail, "Messages", "/messages"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [Music2, "Spotify", "/spotify"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Crown, "musi+", "/premium"], [Gem, "ULTRA", "/ultra"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
 const quiet: string[] = ["Ideas", "Settings", "Support", "Patch notes"];
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -37,7 +37,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     check(); mail(); const t = setInterval(check, 60000), m = setInterval(mail, 20000); addEventListener("musi-read", clear); addEventListener("musi-dm", mail);
     return () => { clearInterval(t); clearInterval(m); removeEventListener("musi-read", clear); removeEventListener("musi-dm", mail); };
   }, [user]);
-  const plus = usePremium((s) => s.tier), wear = usePremium((s) => s.style);
+  const plus = usePremium((s) => s.tier), ultra = usePremium((s) => s.ultra), wear = usePremium((s) => s.style);
   return (
     <div className={`cosmos relative flex h-dvh overflow-hidden ${wear?.look ? `look-${wear.look}` : ""}`} style={ready && bg && !wear?.look ? { background: bg } : undefined}>
       <aside className="hidden w-[76px] shrink-0 flex-col overflow-y-auto border-r border-white/5 px-3 pb-4 pt-7 md:flex lg:w-60">
@@ -52,13 +52,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} className="relative shrink-0 p-2"><Bell size={20} className={wear?.bell ? `bell-${wear.bell}` : ""} />{!!unread && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-pink-600 px-1 text-[11px] font-bold">{unread > 99 ? "99+" : unread}</span>}</Link>
           <Link href="/profile" className="flex shrink-0 items-center gap-2">{ready && <><Avatar src={me.avatar} name={me.name || "You"} /><span className="hidden md:inline">{me.name || "You"}</span></>}</Link>
           <Link href="/login" className="chip hidden shrink-0 sm:flex">{ready && user ? roleOf(user, admins) : "Sign in"}</Link>
-          <Link href="/premium" className="chip hidden shrink-0 !bg-purple !px-4 !py-2 lg:flex"><Crown size={16} />{plus === "artist" ? "musi+ Artist" : plus ? "musi+" : "Upgrade"}</Link>
+          <Link href={ultra ? "/ultra" : "/premium"} className="chip hidden shrink-0 !bg-purple !px-4 !py-2 lg:flex"><Crown size={16} />{ultra ? "musi ULTRA" : plus === "artist" ? "musi+ Artist" : plus ? "musi+" : "Upgrade"}</Link>
         </header>
         {ready && announcement && <p role="status" className="glass mx-3 mt-2 px-4 py-2">📣 {announcement}</p>}
         <div className="min-h-0 flex-1 overflow-auto">{ready && children}<footer className="p-4 text-center text-xs text-slate-400">Musi – Made for Musicians · <a className="underline" href="https://www.tiktok.com/@musiformusicians" target="_blank" rel="noopener noreferrer">TikTok @musiformusicians</a> · musisupport@gmail.com</footer></div>
         {ready && <Player />}
         <Updates />
-        {ready && <div className={spotify ? "max-xl:hidden" : /^\/(groups|live|collaborate|messages)/.test(path) ? "max-md:hidden" : "contents"}><Mascot /></div>}
+        {ready && <div className={spotify ? "max-xl:hidden" : /^\/(groups|live|collaborate|messages|ultra)/.test(path) ? "max-md:hidden" : "contents"}><Mascot /></div>}
         {menu && <div className="glass absolute inset-x-3 bottom-20 z-50 grid grid-cols-3 gap-2 p-3 md:hidden">{nav.map(([Icon, label, href]) => <Link key={label} href={href} onClick={() => setMenu(false)} className="flex flex-col items-center gap-2 rounded-xl bg-line p-3 text-center text-xs"><Icon size={20} />{label}</Link>)}</div>}
         <nav aria-label="Main" className="flex shrink-0 border-t border-white/5 bg-[#110e18] pb-[env(safe-area-inset-bottom)] md:hidden">{nav.filter(([, l]) => ["Home", "Community", "Gigs", "Profile"].includes(l)).map(([Icon, label, href]) => <Link key={label} href={href} aria-current={path.startsWith(href) ? "page" : undefined} className={`flex flex-1 flex-col items-center gap-1 py-3 text-[11px] ${path.startsWith(href) ? "text-purple" : "text-slate-400"}`}><Icon size={22} />{label}</Link>)}<button aria-expanded={menu} onClick={() => setMenu(!menu)} className="flex flex-1 flex-col items-center gap-1 py-3 text-[11px] text-slate-400"><Menu size={22} />More</button></nav>
       </div>
