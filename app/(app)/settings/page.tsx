@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import ChangePassword from "@/components/ChangePassword";
+import { Blocked, DeleteAccount } from "@/components/Safety";
 import Link from "next/link";
 import { useStudio, type Prefs } from "@/lib/store";
 
@@ -52,12 +53,15 @@ export default function Settings() {
         <Link href="/admin" className="chip w-fit">Admin panel</Link>
         <Link href="/update" className="chip w-fit">Check for updates</Link>
         <Link href="/terms" className="chip w-fit">Terms of Service</Link>
+        <Link href="/privacy" className="chip w-fit">Privacy policy</Link>
         <Link href="/tutorials" className="chip w-fit">Tutorials</Link>
         <p className="text-xs text-slate-400">Backups hold projects, posts and settings, not recorded audio.</p>
         <div className="flex flex-wrap gap-2"><button onClick={backup} className="chip">Download backup</button>
           <label className="chip cursor-pointer">Restore backup<input type="file" accept=".json" className="sr-only" onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} /></label>
-          <button className="chip !bg-red-700" onClick={() => { if (confirm("Delete all projects and posts on this device?")) { s.set({ projects: [], posts: [], tracks: [], id: "" }); setNote("Deleted."); } }}>Delete my data</button></div></section>
+          <button className="chip !bg-red-700" onClick={() => { if (confirm("Delete all projects and posts on this device?")) { s.set({ projects: [], posts: [], tracks: [], id: "" }); setNote("Deleted."); } }}>Clear this device</button></div></section>
+      <Blocked />
       <ChangePassword />
+      <DeleteAccount />
     </main>
   );
 }

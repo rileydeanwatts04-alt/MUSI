@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Eye } from "lucide-react";
+import Report from "@/components/Report";
 import Side from "./Side";
 import { rpc, watching, type Said, type Tick } from "@/lib/live";
 import { db } from "@/lib/supabase";
 
 export default function Watch({ id }: { id: string }) {
-  const video = useRef<HTMLVideoElement>(null), [tick, setTick] = useState<Tick | null>(null), [chat, setChat] = useState<Said[]>([]), [state, setState] = useState("Joining…"), [over, setOver] = useState(false), [muted, setMuted] = useState(false), [who, setWho] = useState(""), [admin, setAdmin] = useState(false), [asked, setAsked] = useState(false);
+  const video = useRef<HTMLVideoElement>(null), [tick, setTick] = useState<Tick | null>(null), [chat, setChat] = useState<Said[]>([]), [state, setState] = useState("Joining…"), [over, setOver] = useState(false), [muted, setMuted] = useState(false), [who, setWho] = useState(""), [admin, setAdmin] = useState(false), [flag, setFlag] = useState(false), [asked, setAsked] = useState(false);
   useEffect(() => {
     if (!asked) return; let stop = false, t = 0, after = new Date(Date.now() - 300000).toISOString(), waiting = 0, room: ReturnType<typeof watching> | null = null, misses = 0, tries = 0;
     const show = (s: MediaStream) => { const v = video.current; if (!v) return; v.srcObject = s; v.play().catch(() => { v.muted = true; setMuted(true); v.play().catch(() => {}); }); };
@@ -38,7 +39,8 @@ export default function Watch({ id }: { id: string }) {
       <section className="space-y-4"><div className="relative aspect-video overflow-hidden rounded-3xl bg-black"><video ref={video} autoPlay playsInline className="h-full w-full object-contain" />
         {!over && <div className="absolute left-4 top-4 flex gap-2"><b className="rounded-full bg-red-600 px-3 py-1">LIVE</b><span className="flex items-center gap-1 rounded-full bg-black/60 px-3 py-1"><Eye size={15} />{tick?.viewers.length ?? 1}</span></div>}
         {state && <p role="status" className="absolute inset-0 grid place-items-center bg-black/70 p-8 text-center text-lg">{state}</p>}{muted && !over && <button className="chip absolute bottom-4 left-1/2 -translate-x-1/2 !bg-white !text-black" onClick={() => { video.current!.muted = false; setMuted(false); }}>Turn sound on</button>}</div>
-        <div className="flex flex-wrap items-center gap-3"><div className="mr-auto min-w-0"><h1 className="break-words text-2xl font-bold">{tick?.title}</h1>{tick && <Link href={`/user?id=${tick.host}`} target="_blank" className="text-purple">{who}</Link>}</div><Link href="/live" className="chip !px-5">{over ? "See who else is live" : "Leave"}</Link><Link href="/support" target="_blank" className="text-slate-400 underline">Report</Link>{admin && !over && <button className="chip !bg-red-600" onClick={() => confirm("End this live for everyone?") && rpc("end_live", { l: id }).catch((e) => setState(e.message))}>End as admin</button>}</div></section>
+        <div className="flex flex-wrap items-center gap-3"><div className="mr-auto min-w-0"><h1 className="break-words text-2xl font-bold">{tick?.title}</h1>{tick && <Link href={`/user?id=${tick.host}`} target="_blank" className="text-purple">{who}</Link>}</div><Link href="/live" className="chip !px-5">{over ? "See who else is live" : "Leave"}</Link><button className="text-slate-400 underline" onClick={() => setFlag(true)}>Report</button>{admin && !over && <button className="chip !bg-red-600" onClick={() => confirm("End this live for everyone?") && rpc("end_live", { l: id }).catch((e) => setState(e.message))}>End as admin</button>}</div></section>
+      {flag && <Report item={{ kind: "live", id, name: "this live" }} onClose={() => setFlag(false)} />}
       {!over && <Side live={id} list={chat} hearts={tick?.hearts ?? 0} />}
     </main>
   );

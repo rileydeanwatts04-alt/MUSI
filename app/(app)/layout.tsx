@@ -8,8 +8,8 @@ import Mascot from "@/components/Mascot";
 import Avatar from "@/components/Avatar";
 import { db } from "@/lib/supabase";
 import { useStudio } from "@/lib/store";
-import { AudioLines, Radio, Bell, Crown, Folder, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
-const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
+import { AudioLines, Compass, MessagesSquare, Radio, Bell, Crown, Folder, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
+const nav = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Folder, "Library", "/library"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [Lightbulb, "Ideas", "/ideas"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
 const quiet: string[] = ["Ideas", "Settings", "Support", "Patch notes"];
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();

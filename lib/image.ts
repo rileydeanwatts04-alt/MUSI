@@ -17,3 +17,10 @@ export async function fitImage(file: File, max = 1080, limit = 390000) {
   }
   throw new Error("Picture too large");
 }
+// A wide profile banner, cropped from the middle and kept small enough to store on the profile.
+export async function bannerImage(f: File) {
+  const url = URL.createObjectURL(f), img = new Image(); img.src = url; try { await img.decode(); } finally { URL.revokeObjectURL(url); }
+  const c = document.createElement("canvas"); c.width = 1500; c.height = 500; const s = Math.max(1500 / img.width, 500 / img.height), w = img.width * s, h = img.height * s;
+  c.getContext("2d")!.drawImage(img, (1500 - w) / 2, (500 - h) / 2, w, h);
+  for (const q of [0.82, 0.65, 0.5, 0.35]) { const d = c.toDataURL("image/jpeg", q); if (d.length < 390000) return d; } throw new Error("too big");
+}

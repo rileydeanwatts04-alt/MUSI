@@ -5,28 +5,32 @@ import Avatar from "./Avatar";
 import Badges from "./Badges";
 import LiveFeed from "./LiveFeed";
 import Projects from "./Projects";
+import Roadmap from "./Roadmap";
+import Report, { block, type Flag } from "./Report";
 import { db } from "@/lib/supabase";
 import { PROFILE_TAGS } from "@/lib/badges";
-import { squareImage } from "@/lib/image";
+import { bannerImage, squareImage } from "@/lib/image";
 import { useStudio } from "@/lib/store";
 
-type P = { id: string; name: string; role: string; avatar: string; tags: string[]; badges: string[]; bio: string; pronouns: string; location: string };
+type P = { id: string; name: string; role: string; official?: boolean; avatar: string; banner?: string; tags: string[]; badges: string[]; bio: string; pronouns: string; location: string };
 const card = "rounded-3xl border border-white/[.07] bg-[#15111e] p-4", field = "w-full rounded-lg bg-line px-3 py-2";
 
 // Everything on a profile is stored in the database, so it survives updates and works on every device.
 export default function ProfileView({ id = "" }: { id?: string }) {
   const [me, setMe] = useState(""), [p, setP] = useState<P | null>(), [draft, setDraft] = useState<P | null>(null);
   const [counts, setCounts] = useState([0, 0, 0]), [follow, setFollow] = useState(false), [tab, setTab] = useState("Posts"), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
+  const [flag, setFlag] = useState<Flag | null>(null), [streak, setStreak] = useState(0);
   const load = useCallback(async () => {
     if (!db) return setP(null);
     const uid = (await db.auth.getSession()).data.session?.user.id ?? "", who = id || uid;
     setMe(uid);
     if (!who) return setP(null);
-    const { data, error } = await db.from("profiles").select("id,name,role,avatar,tags,badges,bio,pronouns,location").eq("id", who).maybeSingle();
+    const { data, error } = await db.from("profiles").select("id,name,role,official,avatar,banner,tags,badges,bio,pronouns,location").eq("id", who).maybeSingle();
     if (error) { setNote(`Couldn’t load this profile: ${error.message}`); return setP(null); }
     setP(data as P | null);
     const n = async (table: string, column: string) => (await db!.from(table).select("*", { count: "exact", head: true }).eq(column, who)).count ?? 0;
     setCounts(await Promise.all([n("posts", "author"), n("follows", "followed"), n("follows", "follower")]));
+    db.rpc("practice_streak", { who }).then(({ data: d }) => setStreak(Number(d) || 0));
     if (uid && uid !== who) setFollow(!!(await db.from("follows").select("followed").match({ follower: uid, followed: who }).maybeSingle()).data);
   }, [id]);
   useEffect(() => { load(); }, [load]);
@@ -61,16 +65,17 @@ export default function ProfileView({ id = "" }: { id?: string }) {
   return (
     <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
       <section className="overflow-hidden rounded-3xl border border-white/[.07] bg-[#15111e]">
-        <div className="h-28 bg-cover bg-center sm:h-36" style={{ backgroundImage: "linear-gradient(#0000,#15111e),url(/art/purple.jpg)" }} />
-        <div className="-mt-14 flex flex-wrap items-end gap-x-4 gap-y-2 px-5 pb-5">
+        <div className="relative aspect-[3/1] max-h-64 w-full bg-cover bg-center" style={{ backgroundImage: `linear-gradient(#0000 55%,#15111e),url(${p.banner || "/art/purple.jpg"})` }}>{mine && <div className="absolute right-3 top-3 flex gap-2"><label className="chip cursor-pointer !bg-black/60">{p.banner ? "Change banner" : "Add a banner"}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { await save({ banner: await bannerImage(f) }); } catch { setNote("Try a JPG or PNG picture."); } }} /></label>{p.banner && <button disabled={busy} className="chip !bg-black/60" onClick={() => save({ banner: "" })}>Remove</button>}</div>}</div>
+        <div className="relative -mt-14 flex flex-wrap items-end gap-x-4 gap-y-2 px-5 pb-5">
           <div className="text-center"><Avatar src={p.avatar || undefined} name={p.name} className="h-28 w-28 text-4xl" />
             {mine && <label className="mt-2 block cursor-pointer text-teal">Change photo<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { await save({ avatar: await squareImage(f, 256) }); } catch { setNote("Try a JPG or PNG picture."); } }} /></label>}</div>
           <div className="mr-auto min-w-[180px] flex-1 sm:pt-14">
             <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold sm:text-3xl">{p.name}{p.pronouns && <span className="text-sm font-normal text-slate-400">{p.pronouns}</span>}</h1>
             {p.location && <p className="text-slate-400">{p.location}</p>}
-            <p className="mt-1 flex flex-wrap gap-x-4 text-slate-300">{["posts", "followers", "following"].map((l, i) => <span key={l}><b className="text-white">{counts[i]}</b> {l}</span>)}</p></div>
+            <p className="mt-1 flex flex-wrap gap-x-4 text-slate-300">{["posts", "followers", "following"].map((l, i) => <span key={l}><b className="text-white">{counts[i]}</b> {l}</span>)}{streak > 1 && <span className="text-amber-300">🔥 {streak}-day practice streak</span>}</p></div>
           {mine ? !draft && <button className="rounded-full border border-purple px-5 py-2 font-semibold" onClick={() => { setNote(""); setDraft(p); }}>Edit profile</button>
             : !!me && <button disabled={busy} aria-pressed={follow} className={`rounded-full border border-purple px-6 py-2 font-semibold ${follow ? "" : "bg-purple"}`} onClick={toggleFollow}>{follow ? "Following" : "Follow"}</button>}
+          {!mine && !!me && !p.official && <div className="flex gap-3 pb-2 text-sm text-slate-400"><button className="underline" onClick={async () => { const n = await block(p.id, p.name); if (n) { setNote(n); setFollow(false); } }}>Block</button><button className="underline" onClick={() => setFlag({ kind: "person", id: p.id, name: p.name })}>Report</button></div>}
         </div>
         <div className="space-y-3 px-5 pb-5">
           {draft ? <form onSubmit={finish} className="grid gap-3 sm:grid-cols-2">
@@ -83,9 +88,11 @@ export default function ProfileView({ id = "" }: { id?: string }) {
           <p aria-live="polite" className="text-teal">{note}</p>
           {mine ? <div className="flex flex-wrap items-center gap-2"><span className="text-slate-400">I am a:</span>{PROFILE_TAGS.map((t) => { const on = p.tags.includes(t); return <button key={t} disabled={busy} aria-pressed={on} onClick={() => save({ tags: on ? p.tags.filter((x) => x !== t) : [...p.tags, t] })} className={`chip ${on ? "ring-2 ring-teal" : ""}`}>{t}</button>; })}</div>
             : !!p.tags.length && <p className="text-teal">{p.tags.join(" · ")}</p>}
-          <Badges list={p.badges} role={p.role} full />
+          <Badges list={p.badges} role={p.role} official={p.official} full />
         </div>
       </section>
+      <Roadmap who={p.id} mine={mine} />
+      {flag && <Report item={flag} onClose={(n) => { setFlag(null); setNote(n); }} />}
       {mine && <div className="flex gap-6 border-b border-line">{["Posts", "Projects"].map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`border-b-2 pb-2 ${tab === t ? "border-purple" : "border-transparent text-slate-400"}`}>{t}</button>)}</div>}
       {mine && tab === "Projects" ? <div className={`${card} space-y-2`}><Projects /></div> : <LiveFeed by={p.id} compose={mine} />}
     </main>

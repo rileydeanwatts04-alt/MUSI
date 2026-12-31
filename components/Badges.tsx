@@ -11,6 +11,11 @@ const TAGS: Record<string, [LucideIcon, string, string]> = { founder: [Crown, "F
 const ORDER = ["verified", "founder", "staff", "admin", "moderator"];
 
 const Tick = ({ size }: { size: number }) => <svg role="img" aria-label="Verified" width={size} height={size} viewBox="0 0 24 24" className="shrink-0"><title>Verified</title><path d="M12 1.6l2.6 2.1 3.3-.4 1.2 3.1 3.1 1.2-.4 3.3L23.9 12l-2.1 2.6.4 3.3-3.1 1.2-1.2 3.1-3.3-.4L12 23.9l-2.6-2.1-3.3.4-1.2-3.1-3.1-1.2.4-3.3L.1 12l2.1-2.6-.4-3.3 3.1-1.2 1.2-3.1 3.3.4z" fill="#a855f7" /><path d="M7.4 12.4l3.1 3.1 6.2-6.6" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+// Only the one account marked official in the database gets this: a gold-edged seal with Musi's note inside.
+export function Official({ big = false }: { big?: boolean }) {
+  const s = big ? 26 : 19;
+  return <span className={`inline-flex shrink-0 items-center rounded-full bg-gradient-to-r from-purple/40 to-fuchsia-500/20 font-semibold leading-none text-white ring-1 ring-inset ring-purple/60 ${big ? "gap-2 py-1.5 pl-1.5 pr-4 text-sm" : "gap-1.5 py-0.5 pl-0.5 pr-2.5 text-[11px]"}`}><svg aria-hidden width={s} height={s} viewBox="0 0 24 24" className="shrink-0"><path d="M12 .6l2.8 2.2 3.5-.4 1.3 3.3 3.3 1.3-.4 3.5L24 12l-1.5 2.5.4 3.5-3.3 1.3-1.3 3.3-3.5-.4L12 23.4l-2.8-1.2-3.5.4-1.3-3.3-3.3-1.3.4-3.5L0 12l1.5-1.5-.4-3.5 3.3-1.3 1.3-3.3 3.5.4z" fill="#fcd34d" /><circle cx="12" cy="12" r="8.6" fill="#7c3aed" /><path d="M10.4 15.4V7.6l5-1.2v7.4" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinejoin="round" /><ellipse cx="8.8" cy="15.5" rx="2.1" ry="1.7" fill="#fff" /><ellipse cx="13.8" cy="13.9" rx="2.1" ry="1.7" fill="#fff" /></svg>Official Musi account</span>;
+}
 // One badge as a clean round icon.
 export function Badge({ id, size = 20 }: { id: string; size?: number }) {
   if (id === "verified") return <Tick size={size} />;
@@ -20,8 +25,9 @@ export function Badge({ id, size = 20 }: { id: string; size?: number }) {
 export function Tag({ id, big = false }: { id: string; big?: boolean }) { const [Icon, name, look] = TAGS[id]; return <span className={`inline-flex shrink-0 items-center gap-1 rounded-full font-semibold leading-none ring-1 ring-inset ${look} ${big ? "px-3 py-2 text-sm" : "px-2 py-1 text-[11px]"}`}><Icon size={big ? 15 : 11} strokeWidth={2.5} aria-hidden />{name}</span>; }
 
 // Beside a name: a tick, one team tag and up to three icons. With `full`, every badge with its name.
-export default function Badges({ list, role, who = "me", full = false, max = 3 }: { max?: number; list?: string[]; role?: string; who?: string; full?: boolean }) {
+export default function Badges({ list, role, who = "me", full = false, max = 3, official = false }: { max?: number; official?: boolean; list?: string[]; role?: string; who?: string; full?: boolean }) {
   const local = useStudio((s) => s.badges[who]), all = Array.from(new Set([...(list ?? local ?? []), ...(role && TAGS[role] ? [role] : [])]));
+  if (official) return <Official big={full} />;
   if (!all.length) return null;
   const top = ORDER.filter((x) => all.includes(x)), rest = all.filter((x) => !ORDER.includes(x)), tags = top.filter((x) => x !== "verified");
   if (full) return <span className="flex flex-wrap items-center gap-2">{top.map((x) => x === "verified" ? <span key={x} className="inline-flex items-center gap-1.5 rounded-full bg-white/[.06] py-1.5 pl-2 pr-3 text-sm font-semibold"><Tick size={18} />Verified</span> : <Tag key={x} id={x} big />)}{rest.map((x) => <span key={x} className="inline-flex items-center gap-2 rounded-full bg-white/[.06] py-1 pl-1 pr-3 text-sm font-medium"><Badge id={x} size={24} />{label(x)}</span>)}</span>;

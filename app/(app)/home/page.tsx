@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PLACES } from "@/lib/places";
+import { recapYear } from "@/lib/recap";
+import Weather from "@/components/Weather";
 import Avatar from "@/components/Avatar";
 import { useStudio } from "@/lib/store";
 import { db } from "@/lib/supabase";
@@ -25,6 +27,8 @@ export default function Home() {
           <div className="flex flex-wrap gap-3"><Link href="/community" className="rounded-full bg-white px-6 py-3 font-semibold text-[#4c1d95]">Share something</Link><Link href="/studio" className="rounded-full bg-white/15 px-6 py-3 font-semibold">Make a song</Link><Link href="/live" className="rounded-full bg-white/15 px-6 py-3 font-semibold">Watch live</Link></div></div>
         <img src="/mascot/sing.svg" alt="" className="mascot absolute -bottom-4 right-8 hidden h-64 md:block" />
       </section>
+      {recapYear() && <Link href="/recap" className="flex items-center gap-4 rounded-[28px] bg-gradient-to-r from-[#be185d] to-[#7c3aed] p-5"><span className="text-4xl font-extrabold [font-family:'Outfit_Variable']">{recapYear()}</span><span className="mr-auto"><b className="block text-lg">Your Musi Recap is here</b><span className="text-white/80">See your year in music</span></span><span className="rounded-full bg-white px-5 py-2 font-semibold text-[#4c1d95]">Watch</span></Link>}
+      <Weather />
       <section className="glass p-6"><h2 className="mb-3 text-xl font-semibold">Trending Hashtags</h2><div className="flex flex-wrap gap-2">{list.map((t) => <Link key={t} href={`/community?tag=${t}`} className="chip">#{t}</Link>)}</div></section>
       <div className="grid items-start gap-5 lg:grid-cols-2">
       {!!posts.length && <section className="glass min-w-0 space-y-4 p-6"><div className="flex justify-between"><h2 className="text-xl font-semibold">Latest from the community</h2><Link href="/community" className="text-purple underline">See all</Link></div>{posts.map((p) => <Link key={p.id} href="/community" className="flex items-center gap-3"><Avatar src={p.profiles?.avatar || undefined} name={p.profiles?.name ?? "Member"} /><p className="min-w-0 truncate"><b className="mr-2">{p.profiles?.name}</b>{p.body}</p></Link>)}</section>}

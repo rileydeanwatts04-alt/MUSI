@@ -3,16 +3,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bookmark, Heart, ImagePlus, MessageCircle, MoreHorizontal, Send, Trash2 } from "lucide-react";
 import Avatar from "./Avatar";
+import Report, { block, type Flag } from "./Report";
 import Reason, { type Case } from "./Reason";
 import { useAuth } from "@/lib/auth";
-import Badges from "./Badges";
+import Badges, { Official } from "./Badges";
 import ClipRecorder, { type Clip } from "./ClipRecorder";
 import { db } from "@/lib/supabase";
 import { fitImage } from "@/lib/image";
 
-type Person = { name: string; role: string; tags: string[]; badges: string[] };
+type Person = { name: string; role: string; official: boolean; tags: string[]; badges: string[] };
 export const KINDS = [["post", "Post", ""], ["idea", "Idea spark", "Share a riff, beat or lyric for others to build on"], ["feedback", "Feedback wanted", "Say what you want feedback on"], ["collab", "Looking for", "Who do you need? e.g. a vocalist for an indie track"], ["practice", "Practice", "What did you practise today?"], ["story", "Behind the track", "Tell the story behind the song"]] as const;
-type Row = { id: string; author: string; kind: string; audio: string; parent: string | null; body: string; created_at: string; profiles: Person | null; likes: { author: string }[]; comments: { id: string; body: string; author: string; created_at: string; profiles: { name: string } | null }[] };
+type Row = { id: string; author: string; kind: string; audio: string; parent: string | null; body: string; created_at: string; profiles: Person | null; likes: { author: string }[]; comments: { id: string; body: string; author: string; created_at: string; profiles: { name: string; official: boolean } | null }[] };
 type Props = { tag?: string; by?: string; following?: boolean; swipe?: boolean; compose?: boolean; savedOnly?: boolean; kind?: string };
 const PAGE = 15, REASONS = ["Harassment or hate", "Spam", "Stolen music or images", "Other rule break"];
 const ago = (iso: string) => { const s = (Date.now() - new Date(iso).getTime()) / 1000; return s < 60 ? "Just now" : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : s < 604800 ? `${Math.floor(s / 86400)}d ago` : new Date(iso).toLocaleDateString([], { dateStyle: "medium" }); };
@@ -25,7 +26,7 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
   const [images, setImages] = useState<Record<string, string>>({}), [faces, setFaces] = useState<Record<string, string>>({});
   const [menu, setMenu] = useState(""), [open, setOpen] = useState(""), [saved, setSaved] = useState<string[]>([]), [shown, setShown] = useState("");
   const [text, setText] = useState(""), [image, setImage] = useState(""), [note, setNote] = useState("Loading posts…"), [busy, setBusy] = useState(false);
-  const staff = useAuth((s) => !!s.user && s.admins.includes(s.user)), [item, setItem] = useState<Case | null>(null);
+  const staff = useAuth((s) => !!s.user && s.admins.includes(s.user)), [item, setItem] = useState<Case | null>(null), [flag, setFlag] = useState<Flag | null>(null);
   const have = useRef({ images: new Set<string>(), faces: new Set<string>() });
   useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem("musi-saved") || "[]")); } catch {} }, []);
 
@@ -34,7 +35,7 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
     const user = (await db.auth.getSession()).data.session?.user;
     if (!user) return setNote("Sign in to see and share posts.");
     setMe(user.id);
-    let query = db.from("posts").select("id,author,kind,audio,parent,body,created_at,profiles!posts_author_fkey(name,role,tags,badges),likes(author),comments(id,body,author,created_at,profiles(name))").eq("removed", false);
+    let query = db.from("posts").select("id,author,kind,audio,parent,body,created_at,profiles!posts_author_fkey(name,role,official,tags,badges),likes(author),comments(id,body,author,created_at,profiles(name,official))").eq("removed", false);
     if (by) query = query.eq("author", by);
     if (kind) query = query.eq("kind", kind);
     if (tag) query = query.ilike("body", `%#${like(tag)}%`);
@@ -112,10 +113,10 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
         {rows.map((p) => { const liked = p.likes.some((l) => l.author === me), who = p.profiles?.name ?? "Member", pic = images[p.id], label = KINDS.find((k) => k[0] === p.kind && k[0] !== "post")?.[1], to = `/user?id=${p.author}`; return (
           <article key={p.id} className={`overflow-hidden rounded-3xl border border-white/[.07] bg-[#15111e] ${swipe ? "flex h-full snap-start flex-col" : ""}`}>
             <header className="relative flex items-center gap-3 p-4"><Link href={to} aria-label={`${who}’s profile`}><Avatar src={faces[p.author] || undefined} name={who} className="h-12 w-12" /></Link>
-              <div className="mr-auto min-w-0"><p className="flex flex-wrap items-center gap-1 font-semibold"><Link href={to} className="truncate hover:underline">{who}</Link><Badges list={p.profiles?.badges ?? []} role={p.profiles?.role} /></p><p className="truncate text-xs text-slate-400"><time dateTime={p.created_at} title={new Date(p.created_at).toLocaleString()}>{ago(p.created_at)}</time>{!!p.profiles?.tags?.length && ` · ${p.profiles.tags.join(" · ")}`}</p></div>
+              <div className="mr-auto min-w-0"><p className="flex flex-wrap items-center gap-1 font-semibold"><Link href={to} className="truncate hover:underline">{who}</Link><Badges list={p.profiles?.badges ?? []} role={p.profiles?.role} official={p.profiles?.official} /></p><p className="truncate text-xs text-slate-400"><time dateTime={p.created_at} title={new Date(p.created_at).toLocaleString()}>{ago(p.created_at)}</time>{!!p.profiles?.tags?.length && ` · ${p.profiles.tags.join(" · ")}`}</p></div>
               <button aria-label="Post options" aria-expanded={menu === p.id} className="p-2" onClick={() => setMenu(menu === p.id ? "" : p.id)}><MoreHorizontal /></button>
-              {menu === p.id && <div className="glass absolute right-4 top-14 z-10 flex flex-col items-start gap-2 p-3">{p.author === me ? <button className="text-red-400" onClick={() => { if (confirm("Delete this post?")) drop(p); setMenu(""); }}>Delete post</button>
-                : <>{staff && p.profiles?.role !== "founder" && <><button className="font-semibold text-red-400" onClick={() => { setMenu(""); setItem({ kind: "remove", id: p.id, name: who }); }}>Remove this post</button><button className="font-semibold text-red-400" onClick={() => { setMenu(""); setItem({ kind: "ban", id: p.author, name: who }); }}>Ban {who}</button></>}{REASONS.map((reason) => <button key={reason} onClick={async () => { setMenu(""); if (await run(db!.from("reports").insert({ post: p.id, reason }))) setNote("Reported to the admins. Thank you."); }}>Report: {reason}</button>)}</>}</div>}</header>
+              {menu === p.id && <div className="glass absolute right-4 top-14 z-10 flex flex-col items-start gap-2 p-3">{p.profiles?.official && p.author !== me ? <>{staff && <button className="font-semibold text-red-400" onClick={() => { setMenu(""); setItem({ kind: "remove", id: p.id, name: who }); }}>Remove this post</button>}{!staff && <span className="text-slate-400">Posted by the Musi team</span>}</> : p.author === me ? <button className="text-red-400" onClick={() => { if (confirm("Delete this post?")) drop(p); setMenu(""); }}>Delete post</button>
+                : <>{staff && p.profiles?.role !== "founder" && <><button className="font-semibold text-red-400" onClick={() => { setMenu(""); setItem({ kind: "remove", id: p.id, name: who }); }}>Remove this post</button><button className="font-semibold text-red-400" onClick={() => { setMenu(""); setItem({ kind: "ban", id: p.author, name: who }); }}>Ban {who}</button></>}{REASONS.map((reason) => <button key={reason} onClick={async () => { setMenu(""); if (await run(db!.from("reports").insert({ post: p.id, reason }))) setNote("Reported to the admins. Thank you."); }}>Report: {reason}</button>)}<button onClick={async () => { setMenu(""); const n = await block(p.author, who); if (n) load().then(() => setNote(n)); }}>Block {who}</button></>}</div>}</header>
             {pic ? <button className={`block w-full bg-black ${swipe ? "min-h-0 flex-1" : ""}`} aria-label="View photo" onClick={() => setShown(pic)} onDoubleClick={() => { setShown(""); if (!liked) toggleLike(p); }}><img src={pic} alt="" className={`w-full object-contain ${swipe ? "h-full" : "max-h-[560px]"}`} /></button> : swipe && <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-gradient-to-br from-purple/40 to-fuchsia-950 p-8 text-center text-2xl font-bold"><p className="whitespace-pre-wrap break-words"><Text body={p.body} /></p></div>}
             <div className={`space-y-3 p-4 ${swipe && open === p.id ? "max-h-[50%] overflow-y-auto" : ""}`}>
               {(label || p.parent) && <p className="flex flex-wrap gap-2 text-xs">{label && <span className="rounded-full bg-purple/25 px-3 py-1 font-semibold text-purple">{label}</span>}{p.parent && <span className="rounded-full bg-teal/20 px-3 py-1 text-teal">Builds on {rows.find((x) => x.id === p.parent)?.profiles?.name ?? "another member"}’s idea</span>}</p>}
@@ -127,12 +128,13 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
                 {p.kind === "idea" && compose && !swipe && <button className="rounded-full border border-teal px-3 py-1 text-teal" onClick={() => build(p)}>Build on this</button>}
                 <button aria-label="Share" onClick={() => sharePost(p, who)}><Send /></button>
                 <button aria-label="Save post" aria-pressed={saved.includes(p.id)} className="ml-auto" onClick={() => save(p.id)}><Bookmark className={saved.includes(p.id) ? "fill-purple text-purple" : ""} /></button></div>
-              {open === p.id && <div className="space-y-3 border-t border-line pt-3">{p.comments.map((c) => <div key={c.id} className="flex items-start gap-2 text-slate-300"><Avatar src={faces[c.author] || undefined} name={c.profiles?.name ?? "Member"} className="h-7 w-7 text-xs" /><p className="min-w-0 flex-1 break-words"><Link href={`/user?id=${c.author}`} className="mr-2 font-semibold text-white">{c.profiles?.name}</Link>{c.body}</p>{c.author === me && <button aria-label="Delete comment" className="text-slate-500" onClick={() => run(db!.from("comments").delete().eq("id", c.id))}><Trash2 size={14} /></button>}</div>)}
+              {open === p.id && <div className="space-y-3 border-t border-line pt-3">{p.comments.map((c) => <div key={c.id} className="flex items-start gap-2 text-slate-300"><Avatar src={faces[c.author] || undefined} name={c.profiles?.name ?? "Member"} className="h-7 w-7 text-xs" /><p className="min-w-0 flex-1 break-words"><Link href={`/user?id=${c.author}`} className="mr-2 font-semibold text-white">{c.profiles?.name}</Link>{c.profiles?.official && <span className="mr-2 inline-flex align-middle"><Official /></span>}{c.body}</p>{c.author !== me && <button className="text-xs text-slate-500 underline" onClick={() => setFlag({ kind: "comment", id: c.id, name: `${c.profiles?.name}’s comment` })}>Report</button>}{c.author === me && <button aria-label="Delete comment" className="text-slate-500" onClick={() => run(db!.from("comments").delete().eq("id", c.id))}><Trash2 size={14} /></button>}</div>)}
                 <form onSubmit={async (e) => { e.preventDefault(); const f = e.currentTarget, input = f.elements[0] as HTMLInputElement, body = input.value.trim(), asMusi = staff && (f.elements.namedItem("musi") as HTMLInputElement)?.checked; if (body && await run(asMusi ? db!.rpc("reply_as_musi", { p: p.id, words: body }) : db!.from("comments").insert({ post: p.id, body }))) f.reset(); }} className="flex flex-wrap gap-2"><input aria-label="Comment" maxLength={500} placeholder="Add a comment…" className="min-w-0 flex-1 rounded-full bg-line px-4 py-2" /><button className="rounded-full bg-purple px-4 font-semibold">Send</button>{staff && <label className="flex w-full items-center gap-2 text-xs text-slate-400"><input type="checkbox" name="musi" />Reply as Musi</label>}</form></div>}
             </div>
           </article>); })}
         {more && <button className={`chip mx-auto !px-6 !py-2 ${swipe ? "snap-start" : ""}`} onClick={() => setLimit(limit + PAGE)}>Load more posts</button>}
       </div>
+      {flag && <Report item={flag} onClose={(n) => { setFlag(null); setNote(n); }} />}
       {item && <Reason item={item} onClose={(done) => { if (done) load().then(() => setNote(item.kind === "ban" ? `${item.name} is banned.` : "Post removed.")); setItem(null); }} />}
       {shown && <div role="dialog" aria-label="Photo" className="fixed inset-0 z-[90] grid place-items-center bg-black/90 p-4" onClick={() => setShown("")}><img src={shown} alt="Post photo" className="max-h-[90dvh] max-w-full rounded-xl" /><button autoFocus className="chip absolute right-4 top-4 !bg-purple">Close</button></div>}
     </section>
