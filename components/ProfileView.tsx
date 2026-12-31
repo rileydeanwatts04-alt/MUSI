@@ -10,7 +10,7 @@ import { PROFILE_TAGS } from "@/lib/badges";
 import { squareImage } from "@/lib/image";
 import { useStudio } from "@/lib/store";
 
-type P = { id: string; name: string; avatar: string; tags: string[]; badges: string[]; bio: string; pronouns: string; location: string };
+type P = { id: string; name: string; role: string; avatar: string; tags: string[]; badges: string[]; bio: string; pronouns: string; location: string };
 const card = "rounded-3xl border border-white/[.07] bg-[#15111e] p-4", field = "w-full rounded-lg bg-line px-3 py-2";
 
 // Everything on a profile is stored in the database, so it survives updates and works on every device.
@@ -22,7 +22,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
     const uid = (await db.auth.getSession()).data.session?.user.id ?? "", who = id || uid;
     setMe(uid);
     if (!who) return setP(null);
-    const { data, error } = await db.from("profiles").select("id,name,avatar,tags,badges,bio,pronouns,location").eq("id", who).maybeSingle();
+    const { data, error } = await db.from("profiles").select("id,name,role,avatar,tags,badges,bio,pronouns,location").eq("id", who).maybeSingle();
     if (error) { setNote(`Couldn’t load this profile: ${error.message}`); return setP(null); }
     setP(data as P | null);
     const n = async (table: string, column: string) => (await db!.from(table).select("*", { count: "exact", head: true }).eq(column, who)).count ?? 0;
@@ -83,7 +83,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
           <p aria-live="polite" className="text-teal">{note}</p>
           {mine ? <div className="flex flex-wrap items-center gap-2"><span className="text-slate-400">I am a:</span>{PROFILE_TAGS.map((t) => { const on = p.tags.includes(t); return <button key={t} disabled={busy} aria-pressed={on} onClick={() => save({ tags: on ? p.tags.filter((x) => x !== t) : [...p.tags, t] })} className={`chip ${on ? "ring-2 ring-teal" : ""}`}>{t}</button>; })}</div>
             : !!p.tags.length && <p className="text-teal">{p.tags.join(" · ")}</p>}
-          <Badges list={p.badges} size="h-16 w-16" />
+          <Badges list={p.badges} role={p.role} full />
         </div>
       </section>
       {mine && <div className="flex gap-6 border-b border-line">{["Posts", "Projects"].map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`border-b-2 pb-2 ${tab === t ? "border-purple" : "border-transparent text-slate-400"}`}>{t}</button>)}</div>}

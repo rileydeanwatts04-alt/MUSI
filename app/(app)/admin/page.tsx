@@ -10,6 +10,7 @@ import IdeasAdmin from "@/components/IdeasAdmin";
 import PublishUpdate from "@/components/PublishUpdate";
 import Database from "@/components/Database";
 import MusiAccount from "@/components/MusiAccount";
+import { Badge } from "@/components/Badges";
 import BugLog from "@/components/BugLog";
 import { BADGES, label } from "@/lib/badges";
 import { useStudio } from "@/lib/store";
@@ -47,7 +48,7 @@ export default function Admin() {
       <p className="text-slate-400">Tap a badge to give it or take it away. Badges are saved on this device only.</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{BADGES.map((b) => { const has = mine.includes(b); return (
         <button key={b} aria-pressed={has} onClick={() => set({ badges: { ...badges, [who]: has ? mine.filter((x) => x !== b) : [...mine, b] } })} className={`glass flex flex-col items-center gap-2 p-3 ${has ? "!border-purple ring-2 ring-purple" : "opacity-60"}`}>
-          <img src={`/badges/${b}.png`} alt="" className="h-24 w-24 object-contain" />{label(b)}</button>); })}</div>
+          <Badge id={b} size={56} />{label(b)}</button>); })}</div>
       <BugLog />
     </main>
   );

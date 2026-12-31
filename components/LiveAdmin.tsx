@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Reason, { type Case } from "./Reason";
+import Badges from "./Badges";
 import BadgePicker from "./BadgePicker";
 import { db } from "@/lib/supabase";
 
@@ -29,7 +30,7 @@ export default function LiveAdmin({ founder = false }: { founder?: boolean }) {
       {founder && <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); admin(true); }}><input type="email" required aria-label="Admin email" placeholder="Email of new admin" value={email} onChange={(e) => setEmail(e.target.value)} className="min-w-0 flex-1 rounded-lg bg-line px-3 py-2" /><button className="chip !bg-purple">Make admin</button><button type="button" className="chip" onClick={() => admin(false)}>Remove admin</button></form>}
       <input aria-label="Search users" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-lg bg-line px-3 py-2" /><p className="text-purple">{note}</p>
       {users.filter((u) => u.name.toLowerCase().includes(q.toLowerCase())).map((u) => { const banned = !!u.banned_until && new Date(u.banned_until) > new Date(); return (
-        <div key={u.id} className="flex flex-wrap items-center gap-2"><span className="mr-auto">{u.name} · {u.role}{banned && " · banned"} · joined {new Date(u.created_at).toLocaleDateString()}</span>
+        <div key={u.id} className="flex flex-wrap items-center gap-2"><span className="mr-auto flex flex-wrap items-center gap-2"><b>{u.name}</b><Badges list={u.badges} role={u.role} />{banned && <span className="rounded-full bg-red-500/20 px-2 py-1 text-[11px] font-semibold leading-none text-red-300">Banned</span>}<small className="text-slate-400">Joined {new Date(u.created_at).toLocaleDateString()}</small></span>
           {u.role !== "founder" && <>{founder && <button className="chip" onClick={() => set(u, u.role === "admin" ? "member" : "admin", u.banned_until)}>{u.role === "admin" ? "Remove admin" : "Make admin"}</button>}
             {(founder || u.role !== "admin") && <button className={`chip ${banned ? "" : "!bg-red-700"}`} onClick={() => setItem({ kind: banned ? "unban" : "ban", id: u.id, name: u.name })}>{banned ? "Lift ban" : "Ban"}</button>}</>}
           <button className="chip" aria-expanded={pick === u.id} onClick={() => setPick(pick === u.id ? "" : u.id)}>Badges ({u.badges.length})</button>
