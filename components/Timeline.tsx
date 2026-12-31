@@ -10,7 +10,12 @@ const HEAD = 224;
 function Wave({ track, r }: { track: Track; r: Region }) {
   const { bpm } = useStudio();
   const buf = bufferOf(r.buf ?? track.id), n = Math.min(400, Math.max(8, Math.round(r.length * 4)));
-  const data = buf?.getChannelData(0);
+  const data = buf?.getChannelData(0), p = track.pattern;
+  if (p) {
+    const w = r.length * 4, ps = p.notes.map((x) => x.p), lo = Math.min(...ps), span = Math.max(1, Math.max(...ps) - lo), first = -(((r.offset ?? 0) * 4) % p.len);
+    if (p.part === "fx") return <svg className="pointer-events-none h-full w-full" viewBox="0 0 10 10" preserveAspectRatio="none" fill={track.color}><path d="M0 9 L10 1 V9Z" /></svg>;
+    return <svg className="pointer-events-none h-full w-full" viewBox={`0 0 ${w} 60`} preserveAspectRatio="none" fill={track.color}>{Array.from({ length: Math.ceil((w - first) / p.len) }, (_, i) => p.notes.map((x, j) => { const at = first + i * p.len + x.s; return at >= 0 && at < w && <rect key={`${i}-${j}`} x={at} width={Math.max(0.5, Math.min(x.l, w - at) - 0.2)} y={50 - ((x.p - lo) / span) * 42} height={5} />; }))}</svg>;
+  }
   if (!buf && (track.kind === "MIDI" || track.kind === "Instrument")) {
     const notes = Math.max(2, Math.round(r.length / 6));
     return (

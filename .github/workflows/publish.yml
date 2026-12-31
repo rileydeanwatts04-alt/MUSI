@@ -1,0 +1,34 @@
+# Every change pushed to main is built, checked and sent to everyone's Musi app.
+# Needs one repository secret: SUPABASE_SECRET_KEY (Supabase > Settings > API keys > secret key).
+name: Publish update
+on:
+  push:
+    branches: [main]
+concurrency: publish
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      API: https://hhhbawzndqnnigjtlooa.supabase.co
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: bash scripts/export.sh
+      - name: Send to everyone
+        env:
+          KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEY" ]; then echo "::warning::Built fine, but not published. Add the SUPABASE_SECRET_KEY repository secret to publish automatically."; exit 0; fi
+          test -f out/home/index.html
+          node scripts/pack-update.js out update.musi
+          BUILD=$(node -p "require('./out/version.json').build"); VERSION=$(node -p "require('./out/version.json').version"); SHA=$(sha256sum update.musi | cut -d' ' -f1)
+          curl -fsS -X POST "$API/storage/v1/object/updates/$BUILD.musi" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/octet-stream" --data-binary @update.musi
+          OLD=$(curl -fsS "$API/rest/v1/app_config?key=eq.release&select=value" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          ROWS=$(OLD="$OLD" BUILD=$BUILD VERSION=$VERSION SHA=$SHA node -e 'const e=process.env,old=JSON.parse(e.OLD)[0];console.log(JSON.stringify([{key:"release",value:JSON.stringify({version:e.VERSION,build:+e.BUILD,file:e.BUILD+".musi",sha256:e.SHA})},...(old?[{key:"release_previous",value:old.value}]:[])]))')
+          curl -fsS -X POST "$API/rest/v1/app_config" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates" -d "$ROWS"
+          echo "Published Musi $VERSION"

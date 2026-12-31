@@ -6,3 +6,14 @@ export async function squareImage(file: File, size: number) {
   c.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
   return c.toDataURL("image/jpeg", 0.75);
 }
+// Keeps the whole photo and shrinks it until it fits the database limit.
+export async function fitImage(file: File, max = 1080, limit = 390000) {
+  const img = await createImageBitmap(file), c = document.createElement("canvas");
+  for (let size = max; size >= 320; size = Math.round(size * 0.8)) {
+    const s = Math.min(1, size / Math.max(img.width, img.height));
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    for (const q of [0.85, 0.7]) { const url = c.toDataURL("image/jpeg", q); if (url.length < limit) return url; }
+  }
+  throw new Error("Picture too large");
+}

@@ -1,2 +1,2 @@
-import { redirect } from "next/navigation";
-export default function Page() { redirect("/profile/me"); }
+import ProfileView from "@/components/ProfileView";
+export default function Page() { return <ProfileView />; }

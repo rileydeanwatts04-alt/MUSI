@@ -4,12 +4,24 @@
 body{@apply bg-bg text-slate-200 text-sm antialiased;color-scheme:dark}
 input[type=range]{accent-color:#A855F7}
 button,a,label{transition:filter .15s,transform .15s,border-color .15s}button:hover:not(:disabled){filter:brightness(1.15)}button:active:not(:disabled){transform:scale(.97)}:focus-visible{outline:2px solid #A855F7;outline-offset:2px}::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2d3044;border-radius:8px}
-.cosmos{background:radial-gradient(ellipse at 0% 100%,#4c1d9566,transparent 45%),radial-gradient(ellipse at 75% 0%,#3b0764aa,transparent 50%),#0c0818}
-.glass{border:1px solid #3b2a63;border-radius:14px;background:#140f26e6}
-.chip{display:flex;align-items:center;gap:6px;border-radius:8px;background:#2a2047;padding:4px 10px}
-@media print{}.drag{-webkit-app-region:drag}.drag a,.drag button{-webkit-app-region:no-drag}
+.cosmos{background:radial-gradient(900px 500px at 85% -10%,rgb(var(--accent)/.16),transparent 70%),#0b0911}
+.glass{border:1px solid #ffffff12;border-radius:22px;background:#171320f2}
+@layer components{.chip{display:flex;align-items:center;gap:6px;border-radius:999px;background:#2b2440;padding:6px 14px}}
+.drag{-webkit-app-region:drag}.drag a,.drag button{-webkit-app-region:no-drag}
 :root{--accent:168 85 247}input[type=range]{accent-color:rgb(var(--accent))}
 .mascot{animation:hop .5s ease-out,float 3s .5s ease-in-out infinite}
 @keyframes hop{from{transform:translateY(40px) scale(.7);opacity:0}}
 @keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){.mascot{animation:none}}
+.update-bar{animation:fill 2.2s ease-in-out both}@keyframes fill{from{width:4%}to{width:100%}}
+html{font-family:"Figtree Variable",system-ui,sans-serif}h1,h2,h3{font-family:"Outfit Variable","Figtree Variable",system-ui,sans-serif;letter-spacing:-.015em;text-wrap:balance}
+input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea{min-height:40px}select{appearance:auto}
+.intro{position:fixed;inset:0;z-index:200;overflow:hidden;background:#0b0911;clip-path:circle(150% at 50% 42%);transition:clip-path .7s cubic-bezier(.7,0,.8,.3)}.intro.leaving{clip-path:circle(0% at 50% 42%)}
+.intro-glow{position:absolute;inset:-20%;background:radial-gradient(closest-side at 60% 35%,#7c3aed,transparent),radial-gradient(closest-side at 28% 75%,#4c1d95,transparent);animation:i-glow 4.3s ease-in-out both}@keyframes i-glow{0%{opacity:0;transform:scale(.6)}25%{opacity:.6}30%{opacity:1;transform:scale(1.08)}100%{transform:scale(1) translate(-3%,2%)}}
+.intro-bars{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:1vw;opacity:.5}.intro-bars i{width:1.2vw;border-radius:99px;background:linear-gradient(#e879f9,#7c3aed);animation:i-rise .6s cubic-bezier(.2,1.4,.4,1) both,i-beat .5s ease-in-out infinite alternate}@keyframes i-rise{from{transform:scaleY(0)}}@keyframes i-beat{to{transform:scaleY(.45)}}
+.intro-ring{position:absolute;left:50%;top:42%;width:30vmin;height:30vmin;margin:-15vmin;border-radius:50%;border:3px solid #e9d5ff;animation:i-ring 1.1s ease-out both}@keyframes i-ring{0%{opacity:0;transform:scale(.3)}10%{opacity:.9}100%{opacity:0;transform:scale(5)}}
+.intro-note{position:absolute;left:50%;top:42%;color:#fff;animation:i-fly 2s cubic-bezier(.1,.8,.3,1) both}@keyframes i-fly{0%{opacity:0;transform:scale(0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1)}}
+.intro-middle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh}.intro-musi{height:36vh;animation:i-drop .75s .5s cubic-bezier(.3,0,.5,1) both,i-hop .52s 1.25s ease-in-out infinite alternate}@keyframes i-drop{0%{transform:translateY(-110vh) rotate(-25deg)}72%{transform:translateY(0) scale(1)}84%{transform:translateY(4%) scale(1.16,.82)}100%{transform:none}}@keyframes i-hop{to{transform:translateY(-6%) rotate(3deg)}}
+.intro-word{width:min(46vw,520px);animation:i-word .7s 1.05s cubic-bezier(.2,1.3,.3,1) both}@keyframes i-word{from{opacity:0;clip-path:inset(0 100% 0 0);transform:scale(.8)}to{clip-path:inset(0 0 0 0)}}
+.intro-middle p{font:600 clamp(16px,2.4vw,26px) "Outfit Variable",sans-serif;color:#e9d5ff;animation:i-up .6s 1.6s ease-out both}@keyframes i-up{from{opacity:0;transform:translateY(20px)}}
+@media(prefers-reduced-motion:reduce){.intro *{animation:none!important}.intro-note,.intro-ring{display:none}}

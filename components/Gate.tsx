@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 
 // Asks for the terms before the site can be used, and blocks banned accounts.
 export default function Gate() {
-  const path = usePathname(), user = useAuth((s) => s.user), banned = useAuth((s) => s.banned), signOut = useAuth((s) => s.signOut);
+  const path = usePathname(), user = useAuth((s) => s.user), banned = useAuth((s) => s.banned), why = useAuth((s) => s.why), signOut = useAuth((s) => s.signOut);
   const [state, setState] = useState<"loading" | "ask" | "ok">("loading"), [agree, setAgree] = useState(false);
   useEffect(() => { try { setState(localStorage.getItem("musi-terms") === "1" ? "ok" : "ask"); } catch { setState("ask"); } }, []);
   const until = banned[user], blocked = until !== undefined && (until === 0 || until > Date.now());
@@ -17,7 +17,7 @@ export default function Gate() {
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-[#07050e] p-4">
       <div className="glass flex max-h-[90dvh] w-full max-w-xl flex-col gap-3 p-5">
-        {blocked ? <><h1 className="text-2xl font-bold">Account {until ? "suspended" : "banned"}</h1><p>{until ? `You can return on ${new Date(until).toLocaleDateString()}.` : "This account broke Musi’s rules."}</p><button className="chip w-fit" onClick={signOut}>Sign out</button></>
+        {blocked ? <><h1 className="text-2xl font-bold">Your account is {until && until < 4e12 ? "suspended" : "banned"}</h1>{why && <p className="break-words"><b>Reason:</b> {why}</p>}<p>{until && until < 4e12 ? `You can come back on ${new Date(until).toLocaleString([], { dateStyle: "long", timeStyle: "short" })}.` : "This doesn’t have an end date."} If you think it’s a mistake, email musisupport@gmail.com.</p><button className="chip w-fit" onClick={signOut}>Sign out</button></>
           : <><div tabIndex={0} className="min-h-0 overflow-auto"><TermsText /></div>
             <label className="flex gap-2"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />I have read and agree to the Terms of Service</label>
             <button disabled={!agree} onClick={accept} className="rounded-lg bg-purple py-2 font-semibold disabled:opacity-40">Enter Musi</button></>}

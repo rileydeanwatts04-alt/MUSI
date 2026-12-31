@@ -1,48 +1,47 @@
 {
- "compilerOptions": {
-  "target": "ES2017",
-  "lib": [
-   "dom",
-   "dom.iterable",
-   "esnext"
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "strict": true,
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "incremental": true,
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "components/**/*.tsx",
+    "lib/**/*.ts",
+    "lib/**/*.tsx",
+    ".next/types/**/*.ts"
   ],
-  "strict": true,
-  "noEmit": true,
-  "module": "esnext",
-  "moduleResolution": "bundler",
-  "jsx": "preserve",
-  "isolatedModules": true,
-  "esModuleInterop": true,
-  "skipLibCheck": true,
-  "incremental": true,
-  "resolveJsonModule": true,
-  "allowJs": true,
-  "plugins": [
-   {
-    "name": "next"
-   }
-  ],
-  "paths": {
-   "@/*": [
-    "./*"
-   ]
-  }
- },
- "include": [
-  "next-env.d.ts",
-  "**/*.ts",
-  "**/*.tsx",
-  ".next/types/**/*.ts"
- ],
- "exclude": [
-  "node_modules",
-  "supabase",
-  "musi",
-  "musi 2",
-  "musi 3",
-  "musi 4",
-  "musi 5",
-  "musi web",
-  "musi website"
- ]
+  "exclude": [
+    "desktop",
+    "node_modules",
+    "old",
+    "out",
+    "supabase"
+  ]
 }

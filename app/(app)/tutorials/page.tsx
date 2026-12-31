@@ -11,7 +11,7 @@ export default function Tutorials() {
       <h1 className="text-3xl font-bold">Tutorials</h1>
       <div className="grid gap-3 sm:grid-cols-2">{Object.entries(GUIDES).map(([k, g]) => (
         <button key={k} onClick={() => open(k)} className="glass flex items-center gap-3 p-3 text-left">
-          <img src={`/mascot/${g.steps[0].face}.png`} alt="" className="h-16 w-16 object-contain" />
+          <img src={`/mascot/${g.steps[0].face}.svg`} alt="" className="h-16 w-16 object-contain" />
           <span><b className="block">{g.title}</b><small className="text-slate-400">{done.includes(k) ? "✓ Completed" : `${g.steps.length} steps`}</small></span></button>))}</div>
     </main>
   );

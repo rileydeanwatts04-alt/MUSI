@@ -11,14 +11,28 @@ export default function Session() {
     const sync = async () => {
       const user = (await db!.auth.getSession()).data.session?.user;
       if (!user) return useAuth.setState({ user: "", admins: [] });
-      const email = user.email!.toLowerCase(), me = (await db!.from("profiles").select("name,role,banned_until,avatar,tags,badges").eq("id", user.id).maybeSingle()).data;
+      const email = user.email!.toLowerCase(), { data: me, error } = await db!.from("profiles").select("name,role,banned_until,avatar,tags,badges,bio,pronouns,location").eq("id", user.id).maybeSingle();
+      if (error) return;
+      if (!me) return useAuth.setState({ user: email, admins: [] });
+      // Details typed before profiles were stored online: move them to the account once, for the same person only.
+      const old = useStudio.getState().me, before = useAuth.getState().user, rescue: Record<string, string> = {};
+      let moved = true; try { moved = !!localStorage.getItem("musi-profile-online"); } catch {}
+      if (!moved && before === email) {
+        if (!me.bio && old.bio && old.bio !== "Tell people about your music.") rescue.bio = old.bio.slice(0, 500);
+        if (!me.pronouns && old.pronouns) rescue.pronouns = old.pronouns.slice(0, 40);
+        if (!me.location && old.location) rescue.location = old.location.slice(0, 80);
+      }
+      const saved = !Object.keys(rescue).length || !(await db!.from("profiles").update(rescue).eq("id", user.id)).error;
+      if (saved) try { localStorage.setItem("musi-profile-online", "1"); } catch {}
+      const now = { ...me, ...rescue };
+      useStudio.setState({ me: { name: now.name, avatar: now.avatar || undefined, tags: now.tags ?? [], bio: now.bio, pronouns: now.pronouns, location: now.location } });
       useAuth.setState({ user: email, admins: me && me.role !== "member" ? [email] : [], banned: me?.banned_until && new Date(me.banned_until) > new Date() ? { [email]: new Date(me.banned_until).getTime() } : {} });
-      if (me) useStudio.setState({ me: { ...useStudio.getState().me, name: me.name, avatar: me.avatar || undefined, tags: me.tags ?? [] } });
+      if (me.banned_until && new Date(me.banned_until) > new Date()) db!.rpc("my_ban").then(({ data }) => useAuth.setState({ why: data ?? "" }));
       if (me?.badges?.length) useStudio.setState({ badges: { ...useStudio.getState().badges, [me.name || "me"]: me.badges } });
     };
-    sync();
+    sync(); const t = setInterval(() => { if (!document.hidden) sync(); }, 120000);
     const { data } = db.auth.onAuthStateChange(() => { setTimeout(sync, 0); });
-    return () => data.subscription.unsubscribe();
+    return () => { clearInterval(t); data.subscription.unsubscribe(); };
   }, []);
   return null;
 }

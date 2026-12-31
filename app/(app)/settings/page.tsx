@@ -50,6 +50,7 @@ export default function Settings() {
       <section className={card}><h2 className="font-semibold">Account and data</h2>
         <Link href="/profile" className="chip w-fit">Edit profile, photo and pronouns</Link>
         <Link href="/admin" className="chip w-fit">Admin panel</Link>
+        <Link href="/update" className="chip w-fit">Check for updates</Link>
         <Link href="/terms" className="chip w-fit">Terms of Service</Link>
         <Link href="/tutorials" className="chip w-fit">Tutorials</Link>
         <p className="text-xs text-slate-400">Backups hold projects, posts and settings, not recorded audio.</p>

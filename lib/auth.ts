@@ -8,8 +8,8 @@ export const FOUNDER = "rileydeanwatts04@gmail.com";
 const sha = async (v: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))), (b) => b.toString(16).padStart(2, "0")).join("");
 type Auth = {
   user: string; accounts: Record<string, string>; admins: string[];
-  banned: Record<string, number>; ban: (email: string, days: number | null) => void;
-  signIn: (email: string, password: string, create: boolean) => Promise<string>;
+  why?: string; banned: Record<string, number>; ban: (email: string, days: number | null) => void;
+  signIn: (email: string, password: string, create: boolean, name?: string) => Promise<string>;
   signOut: () => void; toggleAdmin: (email: string) => void;
 };
 export const useAuth = create<Auth>()(persist((set, get) => ({
@@ -21,16 +21,16 @@ export const useAuth = create<Auth>()(persist((set, get) => ({
     if (days === null) delete next[email]; else next[email] = days ? Date.now() + days * 864e5 : 0;
     set({ banned: next });
   },
-  signIn: async (raw, password, creating) => {
+  signIn: async (raw, password, creating, name = "") => {
     const email = raw.trim().toLowerCase();
     if (db) {
-      const { data, error } = creating ? await db.auth.signUp({ email, password }) : await db.auth.signInWithPassword({ email, password });
-      if (error) return error.message;
-      if (!data.session) return "Check your email to confirm your account, then sign in.";
+      const { data, error } = creating ? await db.auth.signUp({ email, password, options: { data: { name: name.trim().slice(0, 40) }, emailRedirectTo: location.protocol === "https:" ? `${location.origin}/home` : undefined } }) : await db.auth.signInWithPassword({ email, password });
+      if (error) return error.message === "Invalid login credentials" ? "Wrong email or password." : error.message;
+      if (!data.session) return "Check your email, press the confirmation link, then come back here and sign in.";
       const role = (await db.from("profiles").select("role").eq("id", data.user!.id).single()).data?.role;
       set({ user: email, admins: role === "admin" ? [email] : [] }); return "";
     }
-    if (!crypto.subtle) return "Open Musi over https to sign in.";
+    if (!crypto.subtle) return "Restart Musi and try again.";
       const hash = await sha(`${email}:${password}`), saved = get().accounts[email];
       if (creating) {
         if (saved) return "That account already exists. Sign in instead.";

@@ -6,6 +6,10 @@ import Moderation from "@/components/Moderation";
 import { db } from "@/lib/supabase";
 import LiveAdmin from "@/components/LiveAdmin";
 import SiteAdmin from "@/components/SiteAdmin";
+import IdeasAdmin from "@/components/IdeasAdmin";
+import PublishUpdate from "@/components/PublishUpdate";
+import Database from "@/components/Database";
+import MusiAccount from "@/components/MusiAccount";
 import BugLog from "@/components/BugLog";
 import { BADGES, label } from "@/lib/badges";
 import { useStudio } from "@/lib/store";
@@ -24,7 +28,7 @@ export default function Admin() {
   const mine = badges[who] ?? [];
   if (db) return (
     <main className="mx-auto max-w-4xl space-y-4 p-6"><div className="flex justify-between"><h1 className="text-3xl font-bold">Admin panel</h1><span className="chip">{role}</span></div>
-      <LiveAdmin founder={role === "Founder"} /><SiteAdmin /><BugLog /></main>
+      <MusiAccount /><LiveAdmin founder={role === "Founder"} />{role === "Founder" && <PublishUpdate />}<IdeasAdmin /><SiteAdmin /><Database founder={role === "Founder"} /><BugLog /></main>
   );
   return (
     <main className="mx-auto max-w-4xl space-y-4 p-6">

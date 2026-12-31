@@ -70,7 +70,7 @@ BEGIN
     ) VALUES (
       '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
       'rileydeanwatts04@gmail.com',
-      crypt('Patch2004', gen_salt('bf')),
+      crypt('SET-A-PRIVATE-PASSWORD', gen_salt('bf')),
       now(), '{"provider":"email","providers":["email"]}', '{"name":"Riley"}',
       now(), now(), '', '', '', ''
     ) RETURNING id INTO founder_id;

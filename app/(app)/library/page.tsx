@@ -29,7 +29,7 @@ export default function Library() {
   };
   const use = async (name: string, bpm: number, t: Parameters<typeof s.startFrom>[2]) => {
     if (t.id) await restore([t.id]);
-    router.push(`/studio/${s.startFrom(name, bpm, t)}`);
+    router.push(`/studio?id=${s.startFrom(name, bpm, t)}`);
   };
   const match = (n: string) => n.toLowerCase().includes(q.toLowerCase());
   const found = items.filter((i) => i.tab === tab && match(i.name) && (!genre || i.genre === genre) && (!key || i.key === key) && i.bpm <= max);

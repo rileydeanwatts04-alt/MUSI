@@ -1,0 +1,36 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+
+const NOTES = ["♪", "♫", "♩", "♬"], LENGTH = 4300;
+// A short original chime, made on the spot so there is no sound file to load.
+function chime() {
+  try {
+    const c = new AudioContext(), out = c.createGain(); out.gain.value = 0.22; out.connect(c.destination);
+    const ring = (f: number, at: number, len: number, v: number, type: OscillatorType) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len); };
+    [220, 261.6, 329.6, 440, 523.3].forEach((f, i) => ring(f, 0.1 + i * 0.13, 0.7, 0.4, "triangle"));
+    ring(65.4, 1.05, 1, 1, "sine"); [261.6, 329.6, 392, 523.3, 659.3].forEach((f) => { ring(f, 1.05, 2.4, 0.22, "triangle"); ring(f * 1.004, 1.05, 2.4, 0.08, "sawtooth"); });
+    return () => { c.close().catch(() => {}); };
+  } catch { return () => {}; }
+}
+// Plays once each time Musi is opened.
+export default function Intro() {
+  const [on, setOn] = useState(true), [leaving, setLeaving] = useState(false), stop = useRef(() => {});
+  const done = () => { try { sessionStorage.setItem("musi-intro", "1"); } catch {} setOn(false); stop.current(); };
+  useEffect(() => {
+    try { if (sessionStorage.getItem("musi-intro")) return setOn(false); } catch {}
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches; stop.current = chime();
+    const a = setTimeout(() => setLeaving(true), still ? 1000 : LENGTH - 700), b = setTimeout(done, still ? 1700 : LENGTH);
+    return () => { clearTimeout(a); clearTimeout(b); stop.current(); };
+  }, []);
+  if (!on) return null;
+  return (
+    <div role="dialog" aria-label="Musi intro" className={`intro ${leaving ? "leaving" : ""}`}>
+      <div className="intro-glow" />
+      <div className="intro-bars" aria-hidden>{Array.from({ length: 41 }, (_, i) => { const d = Math.abs(i - 20); return <i key={i} style={{ height: `${(18 + 60 * Math.exp(-d * d / 90) * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.7)))).toFixed(1)}%`, animationDelay: `${(d * 0.022).toFixed(3)}s,${(0.9 + ((i * 7) % 11) * 0.05).toFixed(2)}s`, animationDuration: `.6s,${(0.38 + ((i * 5) % 7) * 0.05).toFixed(2)}s` }} />; })}</div>
+      {[0, 1, 2].map((i) => <div key={i} className="intro-ring" style={{ animationDelay: `${1.05 + i * 0.16}s` }} />)}
+      {Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2 + 0.2, r = 30 + ((i * 7) % 5) * 5; return <span key={i} aria-hidden className="intro-note" style={{ "--x": `${(Math.cos(a) * r).toFixed(1)}vmax`, "--y": `${(Math.sin(a) * r * 0.7).toFixed(1)}vmax`, "--r": `${(i % 2 ? 1 : -1) * (20 + i * 4)}deg`, animationDelay: `${1.05 + (i % 4) * 0.05}s`, fontSize: `${26 + (i % 4) * 12}px` } as React.CSSProperties}>{NOTES[i % 4]}</span>; })}
+      <div className="intro-middle"><img src="/mascot/cheer.svg" alt="" className="intro-musi" /><img src="/wordmark.png" alt="Musi" className="intro-word" /><p>Made for musicians</p></div>
+      <button className="chip absolute bottom-6 right-6 !bg-black/50" onClick={done}>Skip</button>
+    </div>
+  );
+}
