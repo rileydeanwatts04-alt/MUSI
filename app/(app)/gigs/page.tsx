@@ -27,7 +27,7 @@ export default function Gigs() {
     const { data, error } = await db.from("gigs").select().order("starts_at");
     setGigs((data as Gig[]) ?? []); setLoaded(true); if (error) setNote(error.message); setMe((await db.auth.getUser()).data.user?.id ?? "");
   }, []);
-  useEffect(() => { load(); try { setFavs(JSON.parse(localStorage.getItem("musi-favs") || "[]")); } catch {} }, [load]);
+  useEffect(() => { setWhere(new URLSearchParams(location.search).get("find") ?? ""); load(); try { setFavs(JSON.parse(localStorage.getItem("musi-favs") || "[]")); } catch {} }, [load]);
   const all = gigs;
   const state = (g: Gig) => { const t = new Date(g.starts_at).getTime() - Date.now(); return t > 0 ? "Upcoming" : t > -144e5 ? "Live Now" : "Past"; };
   const shown = all.filter((g) => {
