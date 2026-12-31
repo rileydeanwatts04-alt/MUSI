@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "5.8", title: "Support emails from Musi", changes: ["Replies from the Musi team now only come from musisupport@gmail.com", "Admins no longer reply from their own email"] },
   { version: "5.7", title: "The big one: 21 new things", changes: ["Discover is new: Radar, Charts, Radio, Blind Discovery, One Song One Story, Universe, Scout, Playlists and The Wall", "Events: First Listen parties, 24-Hour Albums, Afterhours, Sessions, Festivals and Takeovers", "Bookings: get booked, or book an artist", "Market: buy and sell beats, gear, lessons and more with other members", "Passport: a stamp for every gig you go to, and your career milestones", "ULTRA: a private demo vault and a page for your fans"] },
   { version: "5.6", title: "A simpler ULTRA", changes: ["Took AI Manager and Creative out of musi ULTRA", "Your releases, calendar, money, contacts, press kit and notes are all still there"] },
   { version: "5.5", title: "musi ULTRA is here", changes: ["A label dashboard for releases, tasks, campaigns, money and contacts", "One calendar for your releases, gigs and plans", "A press kit you can save as a PDF", "More is coming to ULTRA, including premieres and artist websites"] },
