@@ -21,6 +21,3 @@ export const nice = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocal
 export const cash = (p: number) => `${p < 0 ? "-" : ""}£${(Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // The usual jobs before a release, counted back from the day it comes out.
 export const TIMELINE: [number, string][] = [[-56, "Finish the final mix and master"], [-49, "Finish the artwork"], [-42, "Upload to your distributor"], [-35, "Register the song with PRS or your collecting society"], [-28, "Pitch it to Spotify editors"], [-21, "Send it to blogs, radio and playlists"], [-14, "Announce the date and share a clip"], [-7, "Post a teaser every other day"], [0, "Release day! Post everywhere and reply to everyone"], [7, "Thank your fans and share the best reactions"]];
-export async function ai(body: object): Promise<{ error?: string; text?: string; left?: number; ready?: boolean; ok?: boolean }> {
-  try { const { data, error } = await db!.functions.invoke("ultra-ai", { body }); return error ? { error: "Couldn’t reach the AI. Check your internet and try again." } : data; } catch { return { error: "Couldn’t reach the AI. Check your internet and try again." }; }
-}
