@@ -14,7 +14,7 @@ function Review({ id, onDone }: { id: string; onDone: (n: string) => void }) {
 // Neither side is told who the other is. Admins can still find out if something is reported.
 export default function Blind() {
   const [list, setList] = useState<Track[]>([]), [clip, setClip] = useState<Clip | null>(null), [ask, setAsk] = useState(""), [note, setNote] = useState("Loading…"), [busy, setBusy] = useState(false), [open, setOpen] = useState(""), [flag, setFlag] = useState<Flag | null>(null);
-  const load = useCallback(async (keep = "") => { const { data, error } = await db!.rpc("blind_list"); if (error) return setNote(error.message); setList(data as Track[]); setNote(keep); }, []);
+  const load = useCallback(async (keep = "") => { const { data, error } = await db!.rpc("blind_list"); if (error) return setNote(error.message); setList((data ?? []) as Track[]); setNote(keep); }, []);
   useEffect(() => { load(); }, [load]);
   const share = async (e: React.FormEvent) => { e.preventDefault(); if (!clip) return; setBusy(true); const file = `${crypto.randomUUID()}.${clip.ext}`, up = await db!.storage.from("blind").upload(file, clip.blob, { contentType: clip.type }); const error = up.error ?? (await db!.rpc("blind_post", { file, ask })).error; if (error && !up.error) await db!.storage.from("blind").remove([file]); setBusy(false); if (error) return setNote(error.message); setClip(null); setAsk(""); load("Shared without your name."); };
   return (

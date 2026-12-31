@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "8.0", title: "Discover comes alive", changes: ["Every Discover page now has something to do: Hit or Miss, an emoji song quiz, ear training, song stories, mixes and more", "Make a dream festival poster or design your band T-shirt, and save the picture", "See real 2027 festival dates, a music city tour and famous venues", "Tap Surprise me to jump somewhere random"] },
   { version: "7.9", title: "The radio never stops", changes: ["When members’ songs run out, the radio keeps going with artists like Adele, YUNGBLUD, Oasis and Ed Sheeran", "Songs by Musi members always play first, so post yours"] },
   { version: "7.8", title: "While you were away", changes: ["Been gone a week or more? Musi shows you what’s new and what you missed when you come back", "You can also ask for an email if you haven’t opened Musi for two weeks. It’s in Settings"] },
   { version: "7.7", title: "Jobs", changes: ["A new Jobs page: find work in music, and jobs with Musi, and apply in the app", "Post a job of your own. An admin checks it before it goes up", "See who’s applied, make a shortlist and send answers"] },
