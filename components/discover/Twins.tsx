@@ -4,11 +4,10 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import Badges from "@/components/Badges";
-import { PRESETS } from "@/lib/music";
+import { GENRES } from "@/lib/genres";
 import { db } from "@/lib/supabase";
 
 type Twin = { id: string; name: string; avatar: string; tags: string[]; badges: string[]; role: string; artists: string[]; genres: string[]; score: number };
-const GENRES = [...PRESETS.map((p) => p.genre), "Rock", "Pop", "Jazz", "Metal", "Folk", "Classical"];
 // Matches people on the artists and genres they love. For finding music friends; it isn't a dating feature.
 export default function Twins() {
   const [me, setMe] = useState(""), [artists, setArtists] = useState<string[]>([]), [genres, setGenres] = useState<string[]>([]), [on, setOn] = useState(false), [text, setText] = useState(""), [list, setList] = useState<Twin[] | null>(null), [editing, setEditing] = useState(false), [note, setNote] = useState("Loading…");

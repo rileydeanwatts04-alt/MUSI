@@ -14,13 +14,13 @@ import { fitImage } from "@/lib/image";
 type Person = { name: string; role: string; official: boolean; tags: string[]; badges: string[] };
 export const KINDS = [["post", "Post", ""], ["idea", "Idea spark", "Share a riff, beat or lyric for others to build on"], ["feedback", "Feedback wanted", "Say what you want feedback on"], ["collab", "Looking for", "Who do you need? e.g. a vocalist for an indie track"], ["practice", "Practice", "What did you practise today?"], ["story", "Behind the track", "Tell the story behind the song"]] as const;
 type Row = { id: string; author: string; kind: string; audio: string; parent: string | null; body: string; created_at: string; profiles: Person | null; likes: { author: string }[]; comments: { id: string; body: string; author: string; created_at: string; profiles: { name: string; official: boolean } | null }[] };
-type Props = { tag?: string; by?: string; following?: boolean; swipe?: boolean; compose?: boolean; savedOnly?: boolean; kind?: string };
+type Props = { tag?: string; by?: string; following?: boolean; swipe?: boolean; compose?: boolean; savedOnly?: boolean; songs?: boolean; kind?: string };
 const PAGE = 15, REASONS = ["Harassment or hate", "Spam", "Stolen music or images", "Other rule break"];
 const ago = (iso: string) => { const s = (Date.now() - new Date(iso).getTime()) / 1000; return s < 60 ? "Just now" : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : s < 604800 ? `${Math.floor(s / 86400)}d ago` : new Date(iso).toLocaleDateString([], { dateStyle: "medium" }); };
 const like = (v: string) => v.replace(/[\\%_]/g, "\\$&");
 const Text = ({ body }: { body: string }) => <>{body.split(/(#[\p{L}\p{N}_]+)/gu).map((part, i) => part.startsWith("#") && part.length > 1 ? <Link key={i} href={`/community?tag=${encodeURIComponent(part.slice(1).toLowerCase())}`} className="text-purple hover:underline">{part}</Link> : part)}</>;
 
-export default function LiveFeed({ tag = "", by = "", following = false, swipe = false, compose = true, savedOnly = false, kind = "" }: Props) {
+export default function LiveFeed({ tag = "", by = "", following = false, swipe = false, compose = true, savedOnly = false, songs = false, kind = "" }: Props) {
   const [type, setType] = useState("post"), [clip, setClip] = useState<Clip | null>(null), [parent, setParent] = useState<Row | null>(null), form = useRef<HTMLFormElement>(null);
   const [rows, setRows] = useState<Row[]>([]), [me, setMe] = useState(""), [limit, setLimit] = useState(PAGE), [more, setMore] = useState(false);
   const [images, setImages] = useState<Record<string, string>>({}), [faces, setFaces] = useState<Record<string, string>>({});
@@ -37,6 +37,7 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
     setMe(user.id);
     let query = db.from("posts").select("id,author,kind,audio,parent,body,created_at,profiles!posts_author_fkey(name,role,official,tags,badges),likes(author),comments(id,body,author,created_at,profiles(name,official))").eq("removed", false);
     if (by) query = query.eq("author", by);
+    if (songs) query = query.neq("audio", "");
     if (kind) query = query.eq("kind", kind);
     if (tag) query = query.ilike("body", `%#${like(tag)}%`);
     if (following) {
@@ -53,12 +54,12 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
     if (error) return setNote(`Couldn’t load posts: ${error.message}`);
     const list = (data as unknown as Row[]).slice(0, limit);
     list.forEach((p) => p.comments.sort((a, b) => a.created_at.localeCompare(b.created_at)));
-    setRows(list); setMore(data.length > limit); setNote((n) => list.length ? (n === "Posted!" || n.startsWith("Reported") ? n : "") : "No posts here yet.");
+    setRows(list); setMore(data.length > limit); setNote((n) => list.length ? (n === "Posted!" || n.startsWith("Reported") ? n : "") : songs ? "No songs yet. Make one in Tunio, then upload it from the Studio page." : "No posts here yet.");
     // Pictures are big, so each one is fetched once instead of on every refresh.
     const pics = list.map((p) => p.id).filter((x) => !have.current.images.has(x)), people = Array.from(new Set(list.flatMap((p) => [p.author, ...p.comments.map((c) => c.author)]))).filter((x) => !have.current.faces.has(x));
     if (pics.length) { const { data: d } = await db.from("posts").select("id,image").in("id", pics); if (d) { d.forEach((x) => have.current.images.add(x.id)); setImages((o) => ({ ...o, ...Object.fromEntries(d.map((x) => [x.id, x.image])) })); } }
     if (people.length) { const { data: d } = await db.from("profiles").select("id,avatar").in("id", people); if (d) { d.forEach((x) => have.current.faces.add(x.id)); setFaces((o) => ({ ...o, ...Object.fromEntries(d.map((x) => [x.id, x.avatar])) })); } }
-  }, [by, tag, following, savedOnly, kind, limit]);
+  }, [by, tag, following, savedOnly, songs, kind, limit]);
   useEffect(() => {
     load();
     const t = setInterval(() => { if (!document.hidden) load(); }, 20000);

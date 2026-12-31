@@ -1,16 +1,13 @@
 "use client";
-import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Folder, Globe, Music2, Users } from "lucide-react";
-import { pause, preview } from "@/lib/engine";
 
-const features = [[Music2, "Studio", "Record, edit and mix your own songs.", "/studio"], [Users, "Collaborate", "Invite people to make music with you.", "/collaborate"], [Globe, "Community", "Share ideas and remix tracks.", "/community"], [Folder, "Library", "Sounds, loops and your projects.", "/library"]] as const;
+const features = [[Music2, "Studio", "Make songs in Tunio, our free studio partner.", "/studio"], [Users, "Collaborate", "Invite people to make music with you.", "/collaborate"], [Globe, "Community", "Share ideas and remix tracks.", "/community"], [Folder, "Library", "Your songs and the posts you saved.", "/library"]] as const;
 const cta = "rounded-xl bg-purple px-6 py-3 font-semibold text-white";
 const card = "rounded-2xl border border-line bg-panel p-5";
 
 export default function Landing() {
-  const [demo, setDemo] = useState(false);
   return (
     <main className="min-h-dvh bg-[#090a10]">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4"><img src="/wordmark.png" alt="Musi" className="w-28" />
@@ -18,9 +15,8 @@ export default function Landing() {
         <Link href="/home" className={cta}>Start Creating Free</Link></header>
       <div className="mx-auto max-w-6xl space-y-12 px-6 py-8">
         <section className="bg-cover bg-right py-14 [text-shadow:0_2px_12px_#090a10]" style={{ backgroundImage: "url(/art/hero.jpg)" }}><h1 className="text-5xl font-black md:text-7xl">Make Music.<br />Anywhere. <span className="text-purple">Together.</span></h1>
-          <p className="my-5 max-w-lg text-lg text-slate-300">The music studio for creators who write, record and share.</p>
-          <div className="flex flex-wrap gap-3"><Link href="/home" className={cta}>Start Creating Free</Link>
-            <button className="rounded-xl border border-line px-6 py-3" onClick={() => { if (demo) pause(); else preview("#E879F9", 110); setDemo(!demo); }}>{demo ? "Stop Demo" : "Watch Demo"}</button></div></section>
+          <p className="my-5 max-w-lg text-lg text-slate-300">The place for musicians to share songs and find their people.</p>
+          <div className="flex flex-wrap gap-3"><Link href="/home" className={cta}>Start Creating Free</Link></div></section>
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{features.map(([Icon, n, d, h]) => <Link key={n} href={h} className={`${card} hover:border-purple`}><Icon className="mb-3 text-teal" /><b>{n}</b><p className="text-slate-400">{d}</p></Link>)}</section>
         <section aria-label="App preview" className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => (
           <motion.div key={i} className={`${card} space-y-2 shadow-2xl shadow-purple/20`} animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 5, delay: i }}>

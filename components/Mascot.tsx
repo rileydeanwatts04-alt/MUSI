@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { GUIDES, open, useTour } from "@/lib/guide";
 import { useAuth } from "@/lib/auth";
 
 export default function Mascot() {
-  const path = usePathname(), topic = useTour((s) => s.topic), user = useAuth((s) => s.user);
+  const topic = useTour((s) => s.topic), user = useAuth((s) => s.user);
   const [step, setStep] = useState(0), [help, setHelp] = useState(false), [q, setQ] = useState("");
   const [voice, setVoice] = useState(true), [volume, setVolume] = useState(0.8), [again, setAgain] = useState(0), [paused, setPaused] = useState(false);
   const guide = topic ? GUIDES[topic] : null, line = guide?.steps[step];
@@ -27,9 +26,9 @@ export default function Mascot() {
   const found = Object.entries(GUIDES).filter(([, g]) => `${g.title} ${g.steps.map((s) => s.text).join(" ")}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      {!path.startsWith("/studio") && <button aria-label="Ask Musi for help" onClick={() => setHelp(!help)} className="fixed bottom-24 right-4 z-50 h-14 w-14 rounded-full border border-white/10 bg-[#211b2e] p-1 shadow-xl ">
-        <img src="/mascot/face.svg" alt="" className="h-full w-full object-contain" /></button>}
-      {help && !path.startsWith("/studio") && <div role="dialog" aria-label="Musi help" className="glass fixed bottom-44 right-4 z-50 w-72 space-y-2 p-3">
+      <button aria-label="Ask Musi for help" onClick={() => setHelp(!help)} className="fixed bottom-24 right-4 z-50 h-14 w-14 rounded-full border border-white/10 bg-[#211b2e] p-1 shadow-xl ">
+        <img src="/mascot/face.svg" alt="" className="h-full w-full object-contain" /></button>
+      {help && <div role="dialog" aria-label="Musi help" className="glass fixed bottom-44 right-4 z-50 w-72 space-y-2 p-3">
         <p className="font-semibold">Hey, I’m Musi! Need a hand finding your way around?</p>
         <input aria-label="Search help" placeholder="Search help" value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-lg bg-line px-3 py-2" />
         {found.map(([k, g]) => <button key={k} onClick={() => open(k)} className="chip w-full">{g.title}</button>)}

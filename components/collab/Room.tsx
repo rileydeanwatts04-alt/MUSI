@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
-import { openShared } from "@/lib/shared";
+import Link from "next/link";
+import { Trash2, Upload } from "lucide-react";
+import { audioType } from "@/lib/genres";
 import { db } from "@/lib/supabase";
 
 export type Version = { id: string; note: string; created_at: string; profiles: { name: string } | null };
@@ -10,15 +10,19 @@ type Message = { id: string; author: string; body: string; created_at: string; p
 const when = (t: string) => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 export const versionsOf = async (id: string) => { const { data, error } = await db!.from("collab_versions").select("id,note,created_at,profiles(name)").eq("collab", id).order("created_at", { ascending: false }).limit(50); if (error) throw new Error(error.message); return data as unknown as Version[]; };
 
-export function Versions({ list, collab, base, onNote }: { list: Version[]; collab: string; base?: string; onNote: (t: string) => void }) {
-  const router = useRouter(), [busy, setBusy] = useState("");
-  const open = async (v: Version) => {
-    setBusy(v.id); onNote("");
-    try { const { data, error } = await db!.from("collab_versions").select("project").eq("id", v.id).single(); if (error) throw new Error(error.message); router.push(`/studio?id=${await openShared(data.project, { collab, base: v.id })}`); }
-    catch (e) { onNote((e as Error).message); } setBusy("");
-  };
-  if (!list.length) return <p className="text-slate-400">No versions saved yet.</p>;
-  return <ul className="max-h-72 space-y-2 overflow-y-auto">{list.map((v, i) => <li key={v.id} className="flex items-center gap-3 rounded-xl bg-line/60 px-3 py-2"><div className="mr-auto min-w-0"><p className="truncate font-semibold">{v.note || (i === list.length - 1 ? "First version" : "Saved")}</p><p className="text-xs text-slate-400">{v.profiles?.name ?? "A past member"} · {when(v.created_at)}{base === v.id && " · open now"}</p></div><button disabled={!!busy} className="chip shrink-0" onClick={() => open(v)}>{busy === v.id ? "Opening…" : "Open"}</button></li>)}</ul>;
+// Each version is a mix someone made in Tunio and uploaded for the group.
+export function Versions({ list, collab, member, title, credits, onNote, onChange }: { list: Version[]; collab: string; member: boolean; title: string; credits: string; onNote: (t: string) => void; onChange: () => void }) {
+  const [busy, setBusy] = useState(""), [url, setUrl] = useState<Record<string, string>>({}), [file, setFile] = useState<File | null>(null), [text, setText] = useState("");
+  const path = async (v: Version) => { const { data, error } = await db!.from("collab_versions").select("project").eq("id", v.id).single(), p = (data?.project as { audio?: { mix?: string } } | null)?.audio?.mix; if (error || typeof p !== "string" || !p.startsWith(`${collab}/`)) throw new Error("That version can’t be opened."); return p; };
+  const act = async (v: Version, job: () => Promise<void>) => { setBusy(v.id); onNote(""); try { await job(); } catch (e) { onNote((e as Error).message); } setBusy(""); };
+  const hear = (v: Version) => act(v, async () => { const { data, error } = await db!.storage.from("stems").createSignedUrl(await path(v), 3600); if (error) throw new Error("That song couldn’t be loaded. Try again."); setUrl((o) => ({ ...o, [v.id]: data.signedUrl })); });
+  const download = (v: Version) => act(v, async () => { const p = await path(v), { data, error } = await db!.storage.from("stems").download(p); if (error) throw new Error("That song couldn’t be downloaded. Try again."); const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = `${title.replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "Collab"}.${p.split(".").pop()}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+  const post = (v: Version) => act(v, async () => { if (!confirm("Post this version to Community for everyone to hear?")) return; const p = await path(v), me = (await db!.auth.getSession()).data.session?.user.id, { data, error } = await db!.storage.from("stems").download(p); if (error) throw new Error("That song couldn’t be loaded. Try again."); if (data.size > 10 * 1024 * 1024) throw new Error("Songs in Community can be up to 10 MB. Upload an MP3 version first."); const to = `${me}/${crypto.randomUUID()}.${p.split(".").pop()}`, up = await db!.storage.from("clips").upload(to, data, { contentType: audioType(p)?.[1] ?? "audio/mpeg" }); if (up.error) throw new Error(up.error.message); const r = await db!.from("posts").insert({ body: `${title}\nMade by ${credits}`.slice(0, 1000), audio: to, kind: "post" }); if (r.error) { await db!.storage.from("clips").remove([to]); throw new Error(r.error.message); } onNote("Posted to Community, with everyone credited."); });
+  const add = async (e: React.FormEvent) => { e.preventDefault(); if (!file) return; setBusy("new"); onNote("Uploading…"); const [ext, type] = audioType(file.name), p = `${collab}/${crypto.randomUUID()}.${ext}`, up = await db!.storage.from("stems").upload(p, file, { contentType: type }), error = up.error ?? (await db!.from("collab_versions").insert({ collab, note: text.trim(), project: { audio: { mix: p } } })).error; setBusy(""); if (error) return onNote(`That didn’t upload: ${error.message}`); setFile(null); setText(""); onNote("Added for everyone."); onChange(); };
+  return (<div className="space-y-3">
+    {member && (file ? <form onSubmit={add} className="space-y-2 rounded-2xl bg-line/60 p-3"><p className="truncate font-semibold">{file.name}</p><input aria-label="What changed" maxLength={200} placeholder="What changed? e.g. new bass" value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl bg-line px-3" /><div className="flex gap-2"><button disabled={!!busy} className="chip !bg-purple">{busy === "new" ? "Uploading…" : "Add version"}</button><button type="button" className="chip" onClick={() => setFile(null)}>Cancel</button></div></form>
+      : <label className="chip w-fit cursor-pointer !bg-purple"><Upload size={15} />Upload a version<input type="file" accept=".mp3,.wav,.m4a,.ogg,audio/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; if (!audioType(f.name)) return onNote("Save it from Tunio as an MP3 or WAV, then pick that file."); if (f.size > 20 * 1024 * 1024) return onNote("That’s over 20 MB. Save it as an MP3 instead."); onNote(""); setFile(f); }} /></label>)}
+    {!list.length ? <p className="text-slate-400">No versions yet. Make something in <Link href="/studio" className="underline">Tunio</Link>, then upload it here.</p> : <ul className="max-h-96 space-y-2 overflow-y-auto">{list.map((v, i) => <li key={v.id} className="space-y-2 rounded-xl bg-line/60 px-3 py-2"><p className="break-words font-semibold">{v.note || (i === list.length - 1 ? "First version" : "New version")}<span className="block text-xs font-normal text-slate-400">{v.profiles?.name ?? "A past member"} · {when(v.created_at)}</span></p>{url[v.id] ? <audio controls autoPlay src={url[v.id]} className="h-10 w-full" /> : null}<div className="flex flex-wrap gap-2">{!url[v.id] && <button disabled={!!busy} className="chip" onClick={() => hear(v)}>{busy === v.id ? "Loading…" : "Listen"}</button>}<button disabled={!!busy} className="chip" onClick={() => download(v)}>Download</button>{member && <button disabled={!!busy} className="chip" onClick={() => post(v)}>Post to Community</button>}</div></li>)}</ul>}</div>);
 }
 
 export function Chat({ collab, title }: { collab: string; title: string }) {

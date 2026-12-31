@@ -4,7 +4,6 @@ import Link from "next/link";
 import Avatar from "./Avatar";
 import Badges from "./Badges";
 import LiveFeed from "./LiveFeed";
-import Projects from "./Projects";
 import Roadmap from "./Roadmap";
 import Report, { block, type Flag } from "./Report";
 import { db } from "@/lib/supabase";
@@ -18,7 +17,7 @@ const card = "rounded-3xl border border-white/[.07] bg-[#15111e] p-4", field = "
 // Everything on a profile is stored in the database, so it survives updates and works on every device.
 export default function ProfileView({ id = "" }: { id?: string }) {
   const [me, setMe] = useState(""), [p, setP] = useState<P | null>(), [draft, setDraft] = useState<P | null>(null);
-  const [counts, setCounts] = useState([0, 0, 0]), [follow, setFollow] = useState(false), [tab, setTab] = useState("Posts"), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
+  const [counts, setCounts] = useState([0, 0, 0]), [follow, setFollow] = useState(false), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
   const [flag, setFlag] = useState<Flag | null>(null), [streak, setStreak] = useState(0);
   const load = useCallback(async () => {
     if (!db) return setP(null);
@@ -93,8 +92,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
       </section>
       <Roadmap who={p.id} mine={mine} />
       {flag && <Report item={flag} onClose={(n) => { setFlag(null); setNote(n); }} />}
-      {mine && <div className="flex gap-6 border-b border-line">{["Posts", "Projects"].map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`border-b-2 pb-2 ${tab === t ? "border-purple" : "border-transparent text-slate-400"}`}>{t}</button>)}</div>}
-      {mine && tab === "Projects" ? <div className={`${card} space-y-2`}><Projects /></div> : <LiveFeed by={p.id} compose={mine} />}
+      <LiveFeed by={p.id} compose={mine} />
     </main>
   );
 }

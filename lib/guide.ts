@@ -8,7 +8,7 @@ export const GUIDES: Record<string, { title: string; steps: Step[] }> = {
     { face: "wave", text: "Heyyy! I’m Musi. I’m a very round music note, and I’m going to show you around!" },
     { face: "yay", text: "This is the place to make music and share it. Let’s take a quick look!" },
     { face: "wink", text: "On your profile you can add a photo, a bio, your pronouns and where you’re from.", href: "/profile" },
-    { face: "sing", text: "In the Studio, pick a preset and you’ve got a whole song to play with. Change anything!", href: "/studio" },
+    { face: "sing", text: "Want to make a song? The Studio page takes you to Tunio, our free studio partner. Then bring it back here!", href: "/studio" },
     { face: "aww", text: "Community is where everyone posts. Share photos, songs you made, or an idea for others to build on.", href: "/community" },
     { face: "cheer", text: "That’s the tour! Go on, make some noise. Welcome to Musi!" }] },
   post: { title: "Create your first post", steps: [

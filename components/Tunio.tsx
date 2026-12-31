@@ -2,16 +2,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Download, Music, Upload } from "lucide-react";
+import { audioType } from "@/lib/genres";
 import { db } from "@/lib/supabase";
 
-const TYPES: Record<string, [string, string]> = { mp3: ["mp3", "audio/mpeg"], m4a: ["m4a", "audio/mp4"], wav: ["wav", "audio/wav"], ogg: ["ogg", "audio/ogg"] };
 // Our studio partner: make the song in Tunio, then post it to Musi from here.
 export default function Tunio() {
   const [file, setFile] = useState<File | null>(null), [text, setText] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
-  const pick = (f: File) => { setDone(false); if (!TYPES[f.name.split(".").pop()?.toLowerCase() ?? ""]) return setNote("Save your song from Tunio as an MP3 or WAV, then pick that file."); if (f.size > 10 * 1024 * 1024) return setNote("That’s over 10 MB. Save it from Tunio as an MP3 instead."); setNote(""); setFile(f); };
+  const pick = (f: File) => { setDone(false); if (!audioType(f.name)) return setNote("Save your song from Tunio as an MP3 or WAV, then pick that file."); if (f.size > 10 * 1024 * 1024) return setNote("That’s over 10 MB. Save it from Tunio as an MP3 instead."); setNote(""); setFile(f); };
   const post = async (e: React.FormEvent) => {
     e.preventDefault(); if (!file) return; setBusy(true); setNote("Uploading…");
-    const me = (await db!.auth.getSession()).data.session?.user.id, [ext, type] = TYPES[file.name.split(".").pop()!.toLowerCase()], path = `${me}/${crypto.randomUUID()}.${ext}`;
+    const me = (await db!.auth.getSession()).data.session?.user.id, [ext, type] = audioType(file.name), path = `${me}/${crypto.randomUUID()}.${ext}`;
     if (!me) { setBusy(false); return setNote("Sign in to share your song."); }
     const up = await db!.storage.from("clips").upload(path, file, { contentType: type }); if (up.error) { setBusy(false); return setNote(`Your song didn’t upload: ${up.error.message}`); }
     const { error } = await db!.from("posts").insert({ body: text.trim() || "🎵", audio: path, kind: "post" }); setBusy(false);
