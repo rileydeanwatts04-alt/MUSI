@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "7.7", title: "Jobs", changes: ["A new Jobs page: find work in music, and jobs with Musi, and apply in the app", "Post a job of your own. An admin checks it before it goes up", "See who’s applied, make a shortlist and send answers"] },
   { version: "7.6", title: "A little gift from us", changes: ["The first 10 people on Musi get musi ULTRA for life. If that’s you, there’s a present waiting"] },
   { version: "7.5", title: "Time to play", changes: ["A new Play page: Daily Riff, Song Chain, Battles, Busk Mode, Find My Sound, Time Capsule and Make a TikTok", "Founding Member badges with your own number, for the first 1,000 people", "Invite friends with your code. Bring 3 and get the Bandleader badge"] },
   { version: "7.4", title: "Help keep Musi running", changes: ["A new Donate page. Give once, any amount from £1, to help pay for Musi’s servers", "Leave a message on the thank-you wall and get the Supporter badge"] },
