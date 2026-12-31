@@ -1,4 +1,4 @@
-import { connection, rpc, settled } from "./live";
+import { connection, rpc, secure, settled } from "./live";
 export type Other = { id: string; name: string; avatar: string };
 type Say = { type: "offer" | "answer" | "state"; sdp?: string; cam?: boolean; mic?: boolean };
 export type Beat = { status: "ringing" | "on" | "over"; how: string; signals: Say[] };
@@ -7,9 +7,9 @@ export const ring = (who: Other, camera: boolean) => dispatchEvent(new CustomEve
 const VIDEO = (face: "user" | "environment") => ({ facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
 // The microphone, plus the camera if they want it. If the camera won't start, the call goes ahead with sound.
 export async function devices(camera: boolean) { const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }; if (camera) try { return await navigator.mediaDevices.getUserMedia({ audio, video: VIDEO("user") }); } catch {} return navigator.mediaDevices.getUserMedia({ audio }); }
-// One direct connection between two people. The caller makes the offers.
-export function talk(id: string, first: boolean, mine: MediaStream, on: { stream: (s: MediaStream) => void; state: (s: RTCPeerConnectionState) => void; other: (s: { cam: boolean; mic: boolean }) => void }) {
-  const pc = connection(), got = new MediaStream(), find = (k: string) => mine.getTracks().find((t) => t.kind === k) ?? null, send = (data: Say) => rpc("call_signal", { c: id, data }); let face: "user" | "environment" = "user", shut = false, sent = 0;
+// One connection between two people. The caller makes the offers.
+export async function talk(id: string, first: boolean, mine: MediaStream, on: { stream: (s: MediaStream) => void; state: (s: RTCPeerConnectionState) => void; other: (s: { cam: boolean; mic: boolean }) => void }) {
+  await secure(); const pc = connection(), got = new MediaStream(), find = (k: string) => mine.getTracks().find((t) => t.kind === k) ?? null, send = (data: Say) => rpc("call_signal", { c: id, data }); let face: "user" | "environment" = "user", shut = false, sent = 0;
   pc.ontrack = (e) => { got.getTracks().filter((t) => t.kind === e.track.kind).forEach((t) => got.removeTrack(t)); got.addTrack(e.track); on.stream(got); };
   const put = (k: string) => pc.getTransceivers().find((t) => t.receiver.track.kind === k)?.sender.replaceTrack(find(k));
   const say = () => send({ type: "state", cam: !!find("video"), mic: !!find("audio")?.enabled }).catch(() => {});

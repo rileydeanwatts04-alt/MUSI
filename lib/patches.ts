@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "6.5", title: "Safer lives", changes: ["Choose who can watch: everyone, your followers, or people you follow", "Turn live chat off, slow it down, or delete a message", "Links, emails and phone numbers are blocked in live chat", "Report any message in a live chat", "A live that several people report goes on hold until the Musi team checks it"] },
   { version: "6.4", title: "Call your friends", changes: ["Video and voice calls: press the camera or phone at the top of a chat", "Up to 100 people can watch and chat in a live", "Your Musi pass, in Passport. Save it to your phone or computer", "Don’t want calls? Turn them off in Messages, under settings"] },
   { version: "6.3", title: "For the fans", changes: ["Eight new things in Discover, under For fans", "Fan Clubs: join an artist’s official club, or start your own", "Fan Missions, Requests, Fan Letters and Merch Drops, for everyone in a club", "Memories and Listening History, which only you can see", "Fan Milestones: cheer an artist’s first show or 100th supporter"] },
   { version: "6.2", title: "Your Book button", changes: ["The Book button shows on your own profile too, so you can see it’s there", "Press it to set your price, where you’ll play and what you do"] },

@@ -8,15 +8,16 @@ type Call = { id: string; other: Other; camera: boolean; way: "in" | "out"; on: 
 const round = "grid h-14 w-14 shrink-0 place-items-center rounded-full disabled:opacity-40";
 // Sits on every page, so a call can come in anywhere and carries on while you look around.
 export default function Calls() {
-  const [call, setCall] = useState<Call | null>(null), [note, setNote] = useState(""), [mic, setMic] = useState(true), [cam, setCam] = useState(true), [theirs, setTheirs] = useState({ cam: false, mic: true }), [small, setSmall] = useState(false), [secs, setSecs] = useState(0), [busy, setBusy] = useState(false), [mirror, setMirror] = useState(true), [over, setOver] = useState("");
-  const far = useRef<HTMLVideoElement>(null), near = useRef<HTMLVideoElement>(null), line = useRef<ReturnType<typeof talk> | null>(null), mine = useRef<MediaStream | null>(null), now = useRef<Call | null>(null), seen = useRef(""), got = useRef<MediaStream | null>(null);
+  const [call, setCall] = useState<Call | null>(null), [note, setNote] = useState(""), [mic, setMic] = useState(true), [cam, setCam] = useState(true), [theirs, setTheirs] = useState({ cam: false, mic: true }), [small, setSmall] = useState(false), [secs, setSecs] = useState(0), [busy, setBusy] = useState(false), [mirror, setMirror] = useState(true), [over, setOver] = useState(""), [relay, setRelay] = useState(false);
+  const far = useRef<HTMLVideoElement>(null), near = useRef<HTMLVideoElement>(null), line = useRef<Awaited<ReturnType<typeof talk>> | null>(null), mine = useRef<MediaStream | null>(null), now = useRef<Call | null>(null), seen = useRef(""), got = useRef<MediaStream | null>(null);
   now.current = call;
   const show = useCallback((v: HTMLVideoElement | null, s: MediaStream | null) => { if (v && s) { if (v.srcObject !== s) v.srcObject = s; v.play().catch(() => {}); } }, []);
   const finish = useCallback((words = "") => { line.current?.close(); line.current = null; mine.current?.getTracks().forEach((t) => t.stop()); mine.current = got.current = null; setCall(null); setNote(""); setMic(true); setTheirs({ cam: false, mic: true }); setSmall(false); setSecs(0); setMirror(true); setBusy(false); setOver(words); if (words) setTimeout(() => setOver((o) => (o === words ? "" : o)), 5000); }, []);
   const begin = useCallback(async (c: Call) => {
-    const l = (line.current = talk(c.id, c.way === "out", mine.current!, { stream: (s) => { got.current = s; show(far.current, s); }, state: (s) => setNote(s === "connected" ? "" : s === "failed" || s === "disconnected" ? "Reconnecting…" : "Connecting…"), other: setTheirs }));
+    let l: Awaited<ReturnType<typeof talk>>; try { l = await talk(c.id, c.way === "out", mine.current!, { stream: (s) => { got.current = s; show(far.current, s); }, state: (s) => setNote(s === "connected" ? "" : s === "failed" || s === "disconnected" ? "Reconnecting…" : "Connecting…"), other: setTheirs }); } catch (e) { rpc("call_end", { c: c.id }).catch(() => {}); return finish((e as Error).message); }
+    if (now.current?.id !== c.id) return l.close(); line.current = l;
     setCall({ ...c, on: true }); setNote("Connecting…"); try { await l.start(); } catch (e) { console.error("Call:", (e as Error).message); }
-  }, [show]);
+  }, [show, finish]);
   // Someone pressed a call button in Messages.
   useEffect(() => {
     const go = async (e: Event) => {
@@ -32,7 +33,9 @@ export default function Calls() {
     if (call) return; let stop = false; const look = async () => { try { const x = await rpc<{ id: string; camera: boolean; who: string; name: string; avatar: string } | null>("call_mine", {}); if (!stop && x && x.id !== seen.current && !now.current && !mine.current) { setOver(""); setCam(x.camera); setCall({ id: x.id, other: { id: x.who, name: x.name, avatar: x.avatar }, camera: x.camera, way: "in", on: false }); } } catch {} };
     look(); const t = setInterval(look, 4000); return () => { stop = true; clearInterval(t); };
   }, [call]);
-  const id = call?.id, on = !!call?.on, way = call?.way;
+  const id = call?.id;
+  useEffect(() => { if (id) rpc<{ relay: boolean }>("live_safety", {}).then((s) => setRelay(s.relay)).catch(() => {}); }, [id]);
+  const on = !!call?.on, way = call?.way;
   useEffect(() => { if (id && !on) return ringing(way === "in"); }, [id, on, way]);
   useEffect(() => {
     if (!id) return; let stop = false, t = 0, misses = 0, n = 0;
@@ -62,7 +65,7 @@ export default function Calls() {
   const end = async () => { const c = call; seen.current = c.id; finish(c.on ? "Call ended" : ""); await rpc(c.way === "in" && !c.on ? "call_answer" : "call_end", c.way === "in" && !c.on ? { c: c.id, yes: false } : { c: c.id }).catch(() => {}); };
   const lens = async (live: boolean) => { setBusy(true); try { await line.current?.camera(live); setCam(live); } catch { setNote("Your camera didn’t start."); } setBusy(false); };
   if (call.way === "in" && !call.on) return <div role="alertdialog" aria-modal aria-label={`${other.name} is calling`} className="fixed inset-0 z-[320] grid place-items-center overflow-y-auto bg-black/80 p-5"><div className="glass w-full max-w-sm space-y-6 p-8 text-center"><div className="mx-auto w-fit animate-pulse rounded-full ring-8 ring-purple/40">{face}</div><div><h2 className="break-words text-3xl font-extrabold">{other.name}</h2><p className="text-lg text-slate-300">{call.camera ? "wants to video call" : "is calling"}</p></div><p role="status" className="text-red-300 empty:hidden">{note === "Ringing…" ? "" : note}</p>
-    <div className="flex flex-col gap-3">{call.camera && <button autoFocus disabled={busy} className="flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 py-3.5 font-semibold disabled:opacity-50" onClick={() => answer(true)}><Video size={20} />Answer with video</button>}<button disabled={busy} className={`flex items-center justify-center gap-2 rounded-full px-6 py-3.5 font-semibold disabled:opacity-50 ${call.camera ? "bg-white/15" : "bg-emerald-600"}`} onClick={() => answer(false)}><Phone size={20} />{call.camera ? "Answer without video" : "Answer"}</button><button className="flex items-center justify-center gap-2 rounded-full bg-red-600 px-6 py-3.5 font-semibold" onClick={end}><PhoneOff size={20} />Not now</button></div><p className="text-sm text-slate-400">Calls go straight between the two of you, so someone technical could see your internet address.</p></div></div>;
+    <div className="flex flex-col gap-3">{call.camera && <button autoFocus disabled={busy} className="flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 py-3.5 font-semibold disabled:opacity-50" onClick={() => answer(true)}><Video size={20} />Answer with video</button>}<button disabled={busy} className={`flex items-center justify-center gap-2 rounded-full px-6 py-3.5 font-semibold disabled:opacity-50 ${call.camera ? "bg-white/15" : "bg-emerald-600"}`} onClick={() => answer(false)}><Phone size={20} />{call.camera ? "Answer without video" : "Answer"}</button><button className="flex items-center justify-center gap-2 rounded-full bg-red-600 px-6 py-3.5 font-semibold" onClick={end}><PhoneOff size={20} />Not now</button></div>{!relay && <p className="text-sm text-slate-400">Calls go straight between the two of you, so someone technical could see your internet address.</p>}</div></div>;
   const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   return <section role="dialog" aria-label={`Call with ${other.name}`} className={`fixed z-[310] overflow-hidden bg-[#0b0911] text-white shadow-2xl ${small ? "bottom-24 right-4 h-56 w-72 max-w-[calc(100vw-2rem)] rounded-3xl border border-white/15 md:bottom-6" : "inset-0"}`}>
     <video ref={far} autoPlay playsInline className={`absolute inset-0 h-full w-full ${small ? "object-cover" : "object-contain"} ${theirs.cam && on ? "" : "opacity-0"}`} />
