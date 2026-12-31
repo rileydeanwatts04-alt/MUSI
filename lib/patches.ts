@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "6.3", title: "For the fans", changes: ["Eight new things in Discover, under For fans", "Fan Clubs: join an artist’s official club, or start your own", "Fan Missions, Requests, Fan Letters and Merch Drops, for everyone in a club", "Memories and Listening History, which only you can see", "Fan Milestones: cheer an artist’s first show or 100th supporter"] },
   { version: "6.2", title: "Your Book button", changes: ["The Book button shows on your own profile too, so you can see it’s there", "Press it to set your price, where you’ll play and what you do"] },
   { version: "6.1", title: "Book anyone", changes: ["There’s a Book button on everyone’s profile now", "Don’t want one? Turn it off in Bookings, under Get booked"] },
   { version: "6.0", title: "Musi for everyone", changes: ["A new Accessibility page, in the menu and before you sign in", "Dyslexia font, two more easy-to-read fonts, and bigger text", "Colour tints, a reading ruler and more space between letters", "A Listen button that reads the page out loud", "High contrast, softer colours, underlined links and bigger buttons", "Stop all movement, or hide the mascot"] },

@@ -13,10 +13,10 @@ import { bannerImage, squareImage } from "@/lib/image";
 import { useStudio } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { placeOf, SITE } from "@/lib/social";
-import { Lock, Star } from "lucide-react";
+import { BadgeCheck, Lock, Star } from "lucide-react";
 import { ringStyle, themeStyle, tint, track, usePremium, type Item, type Style } from "@/lib/premium";
 
-type Extras = { book?: boolean; tier?: string; ultra?: boolean; style?: Partial<Style> | null; portfolio?: { headline: string; releases: Item[]; wins: Item[]; links: Item[] } | null; pins?: string[]; locked?: number; spotlight?: string | null };
+type Extras = { book?: boolean; club?: string | null; tier?: string; ultra?: boolean; style?: Partial<Style> | null; portfolio?: { headline: string; releases: Item[]; wins: Item[]; links: Item[] } | null; pins?: string[]; locked?: number; spotlight?: string | null };
 type P = { id: string; name: string; role: string; official?: boolean; avatar: string; banner?: string; tags: string[]; badges: string[]; bio: string; pronouns: string; location: string };
 const card = "rounded-3xl border border-white/[.07] bg-[#15111e] p-4", field = "w-full rounded-lg bg-line px-3 py-2";
 
@@ -109,6 +109,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
           {mine ? <div className="flex flex-wrap items-center gap-2"><span className="text-slate-400">I am a:</span>{PROFILE_TAGS.map((t) => { const on = p.tags.includes(t); return <button key={t} disabled={busy} aria-pressed={on} onClick={() => save({ tags: on ? p.tags.filter((x) => x !== t) : [...p.tags, t] })} className={`chip ${on ? "ring-2 ring-teal" : ""}`}>{t}</button>; })}</div>
             : !!p.tags.length && <p className="text-teal">{p.tags.join(" · ")}</p>}
           <Badges list={p.badges} role={p.role} official={p.official} plus={p.official ? "" : x.ultra ? "ultra" : x.tier} full />
+          {x.club && <Link href={`/discover?tab=clubs&artist=${p.id}`} className="flex w-fit max-w-full items-center gap-2 rounded-full bg-purple/25 px-4 py-2 font-semibold"><BadgeCheck size={18} className="shrink-0" /><span className="truncate">Fan club: {x.club}</span></Link>}
           {x.spotlight && <Link href="/discover?tab=spotlight" className="flex w-fit items-center gap-2 rounded-full bg-amber-300/15 px-4 py-2 font-semibold text-amber-200"><Star size={16} className="fill-amber-300 text-amber-300" />Artist Spotlight, {x.spotlight}</Link>}
         </div>
       </section>
