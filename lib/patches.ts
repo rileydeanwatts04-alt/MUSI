@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "7.5", title: "Time to play", changes: ["A new Play page: Daily Riff, Song Chain, Battles, Busk Mode, Find My Sound, Time Capsule and Make a TikTok", "Founding Member badges with your own number, for the first 1,000 people", "Invite friends with your code. Bring 3 and get the Bandleader badge"] },
   { version: "7.4", title: "Help keep Musi running", changes: ["A new Donate page. Give once, any amount from £1, to help pay for Musi’s servers", "Leave a message on the thank-you wall and get the Supporter badge"] },
   { version: "7.3", title: "musi SING", changes: ["Karaoke inside Musi, with chart songs from Zoom Karaoke, Party Tyme, KaraFun and Stingray", "Sing on your own, start a duet, or let up to 8 people join a group song", "Sing rooms: sing live with friends and take turns", "Find it in the menu, under SING"] },
   { version: "7.2", title: "Artist passports", changes: ["A musiVISION passport for artists representing their country, with their flag and song", "It gets a stamp for every show they perform in. Find it in Passport"] },

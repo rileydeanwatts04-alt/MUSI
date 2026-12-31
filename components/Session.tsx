@@ -8,6 +8,7 @@ import { BUILD } from "@/lib/build";
 import { clearPremium, usePremium } from "@/lib/premium";
 
 // The real Supabase session decides who is signed in and what their role is.
+let claimed = "";
 export default function Session() {
   useEffect(() => { startPhone(); startWeb(BUILD); }, []);
   useEffect(() => {
@@ -15,7 +16,7 @@ export default function Session() {
     const sync = async () => {
       const user = (await db!.auth.getSession()).data.session?.user;
       if (!user) { clearPremium(); return useAuth.setState({ user: "", admins: [] }); }
-      usePremium.getState().load();
+      usePremium.getState().load(); if (claimed !== user.id) { claimed = user.id; db!.rpc("founding_claim").then(({ data }) => { const d = data as { no: number; new: boolean } | null; if (d?.new) dispatchEvent(new CustomEvent("musi-founding", { detail: d.no })); }); }
       const email = user.email!.toLowerCase(), { data: me, error } = await db!.from("profiles").select("name,role,banned_until,avatar,tags,badges,bio,pronouns,location").eq("id", user.id).maybeSingle();
       if (error) return;
       if (!me) return useAuth.setState({ user: email, admins: [] });

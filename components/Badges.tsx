@@ -1,5 +1,5 @@
 "use client";
-import { Globe2, Scale, AudioLines, Award, Crown, FlaskConical, Gem, Gift, HandHeart, Handshake, Headphones, Heart, HeartHandshake, Mic2, Shield, ShieldCheck, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
+import { Medal, Users, Globe2, Scale, AudioLines, Award, Crown, FlaskConical, Gem, Gift, HandHeart, Handshake, Headphones, Heart, HeartHandshake, Mic2, Shield, ShieldCheck, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
 import { label } from "@/lib/badges";
 import { useStudio } from "@/lib/store";
 import { flag } from "@/lib/vision";
@@ -7,7 +7,7 @@ import { flag } from "@/lib/vision";
 const LOOK: Record<string, [LucideIcon, string, string]> = {
   artist: [Mic2, "#c084fc", "#7e22ce"], "artist-of-the-month": [Award, "#fcd34d", "#b45309"], "rising-star": [Star, "#fdba74", "#c2410c"], "competition-winner": [Trophy, "#fde047", "#a16207"], "community-legend": [Sparkles, "#f0abfc", "#a21caf"], vip: [Gem, "#a5b4fc", "#4338ca"],
   "musivision-council": [Scale, "#5eead4", "#0f766e"], "musivision-champion": [Crown, "#fde68a", "#d97706"], "musivision-contestant": [Globe2, "#f0abfc", "#7e22ce"],
-  "super-fan": [Heart, "#f9a8d4", "#be185d"], "loyal-fan": [HeartHandshake, "#fda4af", "#be123c"], "top-listener": [Headphones, "#7dd3fc", "#0369a1"], supporter: [HandHeart, "#86efac", "#15803d"], "gifted-sub": [Gift, "#5eead4", "#0f766e"], "beta-tester": [FlaskConical, "#bef264", "#4d7c0f"],
+  "super-fan": [Heart, "#f9a8d4", "#be185d"], "loyal-fan": [HeartHandshake, "#fda4af", "#be123c"], "top-listener": [Headphones, "#7dd3fc", "#0369a1"], supporter: [HandHeart, "#86efac", "#15803d"], "gifted-sub": [Gift, "#5eead4", "#0f766e"], "founding-member": [Medal, "#fde68a", "#b45309"], bandleader: [Users, "#f9a8d4", "#7c3aed"], "beta-tester": [FlaskConical, "#bef264", "#4d7c0f"],
 };
 const TAGS: Record<string, [LucideIcon, string, string]> = { partner: [Handshake, "Partner", "bg-gradient-to-r from-amber-300 to-amber-500 text-[#2b1500] ring-amber-200"], founder: [Crown, "Founder", "bg-amber-400/15 text-amber-300 ring-amber-300/30"], admin: [ShieldCheck, "Admin", "bg-rose-400/15 text-rose-300 ring-rose-300/30"], staff: [AudioLines, "Staff", "bg-violet-400/20 text-violet-200 ring-violet-300/35"], moderator: [Shield, "Mod", "bg-sky-400/15 text-sky-300 ring-sky-300/30"] };
 const ORDER = ["verified", "partner", "founder", "staff", "admin", "moderator"];

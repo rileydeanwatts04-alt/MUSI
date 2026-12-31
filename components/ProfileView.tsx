@@ -16,7 +16,7 @@ import { placeOf, SITE } from "@/lib/social";
 import { BadgeCheck, Lock, Star } from "lucide-react";
 import { ringStyle, themeStyle, tint, track, usePremium, type Item, type Style } from "@/lib/premium";
 
-type Extras = { champion?: { year: number; country: string; id: string } | null; vision?: { id: string; country: string } | null; book?: boolean; club?: string | null; tier?: string; ultra?: boolean; style?: Partial<Style> | null; portfolio?: { headline: string; releases: Item[]; wins: Item[]; links: Item[] } | null; pins?: string[]; locked?: number; spotlight?: string | null };
+type Extras = { founding?: number | null; champion?: { year: number; country: string; id: string } | null; vision?: { id: string; country: string } | null; book?: boolean; club?: string | null; tier?: string; ultra?: boolean; style?: Partial<Style> | null; portfolio?: { headline: string; releases: Item[]; wins: Item[]; links: Item[] } | null; pins?: string[]; locked?: number; spotlight?: string | null };
 type P = { id: string; name: string; role: string; official?: boolean; avatar: string; banner?: string; tags: string[]; badges: string[]; bio: string; pronouns: string; location: string };
 const card = "rounded-3xl border border-white/[.07] bg-[#15111e] p-4", field = "w-full rounded-lg bg-line px-3 py-2";
 
@@ -109,6 +109,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
           {mine ? <div className="flex flex-wrap items-center gap-2"><span className="text-slate-400">I am a:</span>{PROFILE_TAGS.map((t) => { const on = p.tags.includes(t); return <button key={t} disabled={busy} aria-pressed={on} onClick={() => save({ tags: on ? p.tags.filter((x) => x !== t) : [...p.tags, t] })} className={`chip ${on ? "ring-2 ring-teal" : ""}`}>{t}</button>; })}</div>
             : !!p.tags.length && <p className="text-teal">{p.tags.join(" · ")}</p>}
           <Badges list={p.badges} role={p.role} official={p.official} plus={p.official ? "" : x.ultra ? "ultra" : x.tier} full />
+          {x.founding && <p className="w-fit rounded-full bg-gradient-to-r from-amber-200 to-amber-500 px-5 py-2.5 font-extrabold text-[#2b1500]">Founding Member #{x.founding}</p>}
           {x.champion && <Link href={`/vision?entry=${x.champion.id}`} className="flex w-fit max-w-full items-center gap-3 rounded-full bg-gradient-to-r from-amber-200 to-amber-500 px-5 py-2.5 font-extrabold text-[#2b1500]"><img src={`/flags/${x.champion.country}.svg`} alt="" className="h-5 w-[30px] rounded-[3px]" />musiVISION World Champion {x.champion.year}</Link>}
           {x.vision && <Link href={`/vision?entry=${x.vision.id}`} className="flex w-fit max-w-full items-center gap-3 rounded-full bg-purple px-5 py-2.5 font-semibold"><img src={`/flags/${x.vision.country}.svg`} alt="" className="h-5 w-[30px] rounded-[3px]" />In musiVISION</Link>}
           {x.club && <Link href={`/discover?tab=clubs&artist=${p.id}`} className="flex w-fit max-w-full items-center gap-2 rounded-full bg-purple/25 px-4 py-2 font-semibold"><BadgeCheck size={18} className="shrink-0" /><span className="truncate">Fan club: {x.club}</span></Link>}

@@ -10,7 +10,7 @@ import { mapStyle } from "@/lib/map3d";
 import { find, savedSpot, saveSpot, searchPlace, type Spot } from "@/lib/where";
 import GigMapFlat from "./GigMapFlat";
 
-export type Pin = { at: [number, number]; title: string; label: string };
+export type Pin = { at: [number, number]; title: string; label: string; exact?: boolean };
 type Near = { member: string; lat: number; lng: number; profiles: { name: string; tags: string[] } | null };
 type Props = { pins: Pin[]; center: [number, number]; zoom: number; onSpot?: (s: Spot) => void };
 const FLAT = "musi-map-flat", wantsFlat = () => { try { return localStorage.getItem(FLAT) === "1"; } catch { return false; } }, keep = (v: boolean) => { try { if (v) localStorage.setItem(FLAT, "1"); else localStorage.removeItem(FLAT); } catch {} };
@@ -44,7 +44,7 @@ function Globe({ pins, center, zoom, onSpot, toFlat }: Props & { toFlat: (reason
     if (!ready) return; gigs.current.forEach((x) => x.remove());
     gigs.current = pins.map((p, i) => {
       // Gigs in the same town are spread a little so each pin can be tapped.
-      const at: Spot = [p.at[0] + (i % 5) * 0.002, p.at[1] + (i % 3) * 0.003], text = document.createElement("div"), name = document.createElement("b"), small = document.createElement("small"); name.textContent = p.title; small.textContent = "Pin shows the town, not the exact door."; text.append(name, document.createElement("br"), p.label, document.createElement("br"), small);
+      const at: Spot = p.exact ? p.at : [p.at[0] + (i % 5) * 0.002, p.at[1] + (i % 3) * 0.003], text = document.createElement("div"), name = document.createElement("b"), small = document.createElement("small"); name.textContent = p.title; small.textContent = p.exact ? "Live right now." : "Pin shows the town, not the exact door."; text.append(name, document.createElement("br"), p.label, document.createElement("br"), small);
       return pin(at, "gig", "♪", p.title, text, () => fly({ center: [at[1], at[0]], zoom: 15.4, pitch: 64, bearing: -28 }));
     });
   }, [pins, ready]); // eslint-disable-line react-hooks/exhaustive-deps
