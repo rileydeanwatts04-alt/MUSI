@@ -85,3 +85,6 @@ html[data-contrast] body :is(p,span,small,label,li,a,button,b,h1,h2,h3,td,th,tim
 
 .gift{background:radial-gradient(90% 70% at 50% 45%,#a21caf 0,#5b21b6 45%,#14062b 100%);animation:gift-in .35s ease-out both}@keyframes gift-in{from{opacity:0}}.gift .box{animation:gift-hop 1.6s ease-in-out infinite}.gift .lid{transform-origin:150px 140px;animation:gift-lid 1.6s ease-in-out infinite}@keyframes gift-hop{0%,55%,100%{transform:none}65%{transform:translateY(-22px) rotate(-3deg)}75%{transform:none}85%{transform:translateY(-9px) rotate(2deg)}}@keyframes gift-lid{0%,58%,80%,100%{transform:none}67%{transform:translateY(-16px) rotate(4deg)}}@media(prefers-reduced-motion:reduce){.gift,.gift .box,.gift .lid{animation:none}}
 .rain{position:fixed;inset:0;pointer-events:none;overflow:hidden;margin:0!important}.rain i{position:absolute;top:-24px;width:12px;height:20px;border-radius:3px;animation:rain 2.4s ease-in both}@keyframes rain{to{transform:translateY(112vh) rotate(760deg)}}@media(prefers-reduced-motion:reduce){.rain{display:none}}
+
+/* Inside the phone app: the app has its own menu and top bar. */
+html[data-app] :is(aside,header.drag,nav[aria-label=Main],.app-hide){display:none!important}html[data-app]{-webkit-tap-highlight-color:transparent}

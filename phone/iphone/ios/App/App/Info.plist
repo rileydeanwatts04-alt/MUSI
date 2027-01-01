@@ -49,9 +49,9 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Musi uses your microphone when you record a clip or go live.</string>
+	<string>Musi uses your microphone when you sing, record, call someone or go live.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Musi uses your camera when you go live, scan a ticket or take a photo to post.</string>
+	<string>Musi uses your camera when you go live, make a video call, scan a ticket or take a photo to post.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Musi uses your rough area to show gigs near you, and to put you on the map if you choose to share it.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -62,5 +62,9 @@
 	<false/>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 </dict>
 </plist>

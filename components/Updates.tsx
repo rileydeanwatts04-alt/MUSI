@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { newer, install } from "@/lib/version";
-import { web } from "@/lib/phone";
+import { inApp, web } from "@/lib/phone";
 import { PATCHES } from "@/lib/patches";
 
 // Shows a notice after an update and records errors for the admin page.
@@ -22,7 +22,7 @@ export default function Updates() {
     return () => { clearInterval(t); clearInterval(quiet); removeEventListener("focus", check); removeEventListener("musi-no-update", none); events.forEach((e) => removeEventListener(e, touch)); };
   }, []);
   useEffect(() => {
-    try { setShow(localStorage.getItem("musi-seen") !== latest); } catch {}
+    try { setShow(!inApp() && localStorage.getItem("musi-seen") !== latest); } catch {}
     const save = (message: string) => {
       try {
         const log: string[] = JSON.parse(localStorage.getItem("musi-bugs") || "[]");

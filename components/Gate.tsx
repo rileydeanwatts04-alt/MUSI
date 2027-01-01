@@ -5,6 +5,7 @@ import Login from "@/app/(app)/login/page";
 import TermsText from "@/lib/terms";
 import { useAuth } from "@/lib/auth";
 import { pay, usePremium } from "@/lib/premium";
+import { inApp } from "@/lib/phone";
 
 // Asks for the terms before the site can be used, and blocks banned accounts.
 export default function Gate() {
@@ -14,7 +15,7 @@ export default function Gate() {
   useEffect(() => { try { setState(localStorage.getItem("musi-terms") === "1" ? "ok" : "ask"); } catch { setState("ask"); } }, []);
   const until = banned[user], blocked = until !== undefined && (until === 0 || until > Date.now());
   const accept = () => { try { localStorage.setItem("musi-terms", "1"); } catch {} setState("ok"); };
-  if (state === "loading" || path.startsWith("/terms") || path.startsWith("/privacy") || (state === "ok" && !blocked && user)) return null;
+  if (state === "loading" || (inApp() && !blocked) || path.startsWith("/terms") || path.startsWith("/privacy") || (state === "ok" && !blocked && user)) return null;
   if (state === "ok" && !user) return <div className="cosmos fixed inset-0 z-[100] overflow-auto p-4"><Login /></div>;
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-[#07050e] p-4">

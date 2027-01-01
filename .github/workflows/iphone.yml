@@ -39,6 +39,19 @@ jobs:
           xcrun simctl launch "$ID" com.musi.app; mkdir -p shots
           sleep 20; xcrun simctl io "$ID" screenshot shots/1.png; sleep 25; xcrun simctl io "$ID" screenshot shots/2.png
           xcrun simctl spawn "$ID" launchctl list | grep com.musi.app
+      - name: Look around as a made-up member
+        run: |
+          set -euo pipefail
+          ID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x for k in d for x in d[k]][0]['udid'])")
+          xcrun simctl uninstall "$ID" com.musi.app; cp -R build/Build/Products/Release-iphonesimulator/App.app build/Look.app
+          python3 - <<'PY'
+          import glob,os
+          js=open('check/pretend.js').read().replace('VERSION',os.environ['VERSION'])
+          for f in glob.glob('build/Look.app/public/**/*.html',recursive=True):
+              s=open(f).read(); open(f,'w').write(s.replace('<head>','<head><script>'+js+'</script>',1))
+          PY
+          codesign --force --sign - build/Look.app; xcrun simctl install "$ID" build/Look.app; xcrun simctl launch "$ID" com.musi.app
+          for n in $(seq -w 1 26); do sleep 3; xcrun simctl io "$ID" screenshot "shots/look-$n.png" >/dev/null 2>&1; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-pictures, path: phone/iphone/shots }

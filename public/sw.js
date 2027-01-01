@@ -44,7 +44,7 @@ async function answer(req, path) {
   catch (e) { const hit = await host.match(names[0]); if (hit) return piece(hit, req.headers.get("range")); throw e; }
 }
 addEventListener("fetch", (e) => {
-  const u = new URL(e.request.url); if (u.origin !== location.origin || e.request.method !== "GET" || u.pathname === "/sw.js" || u.pathname === "/") return; // "/" is the download page
+  const u = new URL(e.request.url); if (u.origin !== location.origin || e.request.method !== "GET" || u.pathname === "/sw.js" || u.pathname === "/" || u.pathname.startsWith("/MUSI")) return; // "/" opens Musi, and "/MUSI/" is the website
   if (u.pathname === "/__update") return e.respondWith(once().then((r) => new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json" } })));
   e.respondWith(answer(e.request, u.pathname));
 });

@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { db } from "./supabase";
-import { web } from "./phone";
+import { inApp, tell, web } from "./phone";
 
 // Accounts live in this browser only. Real security needs a server that checks passwords.
 export const FOUNDER = "rileydeanwatts04@gmail.com";
@@ -40,7 +40,7 @@ export const useAuth = create<Auth>()(persist((set, get) => ({
       } else if (saved !== hash) return "Wrong email or password.";
     set({ user: email }); return "";
   },
-  signOut: () => { db?.auth.signOut(); set({ user: "" }); },
+  signOut: () => { if (inApp()) return tell({ type: "signout" }); db?.auth.signOut(); set({ user: "" }); },
   toggleAdmin: (email) => {
     const { user, admins } = get();
     if (user === FOUNDER && email !== FOUNDER) set({ admins: admins.includes(email) ? admins.filter((x) => x !== email) : [...admins, email] });
