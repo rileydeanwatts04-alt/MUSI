@@ -12,6 +12,7 @@ import Gift from "@/components/Gift";
 import Mascot from "@/components/Mascot";
 import Avatar from "@/components/Avatar";
 import { db } from "@/lib/supabase";
+import { iphone } from "@/lib/phone";
 import { useAccess } from "@/lib/access";
 import { usePremium } from "@/lib/premium";
 import { lookOf } from "@/lib/looks";
@@ -26,7 +27,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [announcement, setAnnouncement] = useState(""), [unread, setUnread] = useState(0), [dms, setDms] = useState(0), [menu, setMenu] = useState(false), [q, setQ] = useState("");
   const user = useAuth((s) => s.user), admins = useAuth((s) => s.admins);
   // Merch stays out of the menu for everyone until the shop opens. The founder gets to it from Admin.
-  const [merch, setMerch] = useState(false), nav = all.filter(([, l]) => merch || l !== "Merch"); useEffect(() => { if (user && db) db.rpc("merch_get").then(({ data }) => setMerch(!!data?.open)); }, [user]);
+  const [merch, setMerch] = useState(false), [apple, setApple] = useState(false), nav = all.filter(([, l]) => (merch || l !== "Merch") && !(apple && l === "Donate")); useEffect(() => setApple(iphone()), []); useEffect(() => { if (user && db) db.rpc("merch_get").then(({ data }) => setMerch(!!data?.open)); }, [user]);
   const helper = useAccess((s) => s.mascot);
   const accent = useStudio((s) => s.prefs.accent);
   const look = lookOf(useStudio((s) => s.prefs.bg)), bg = look.bg;

@@ -1,14 +1,53 @@
-# Checks that the iPhone app builds, using one of GitHub's Macs. Run it from the Actions tab.
-name: Check iPhone app
-on: workflow_dispatch
+# Builds the iPhone app on one of GitHub's Macs and opens it on a pretend iPhone to take its picture.
+# Once the three Apple keys are saved in the repository's secrets, it also signs the app and sends it to TestFlight.
+name: iPhone app
+on:
+  workflow_dispatch:
+  push:
+    branches: [iphone]
 permissions: { contents: read }
+concurrency: iphone
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+      ISSUER: ${{ secrets.APPLE_ISSUER_ID }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      P8: ${{ secrets.APPLE_KEY_P8 }}
+    defaults: { run: { working-directory: phone/iphone } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: npm ci && bash scripts/export.sh && cp -r out phone/iphone/web
-      - run: npm ci && npx cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
-        working-directory: phone/iphone
+      - name: Build the pages
+        working-directory: .
+        run: npm ci && bash scripts/export.sh && rm -rf phone/iphone/web && cp -r out phone/iphone/web && echo "VERSION=$(node -p "require('./out/version.json').version")" >> "$GITHUB_ENV"
+      - run: npm ci && npx cap sync ios && xcodebuild -version
+      - name: Build for a pretend iPhone
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER build | tail -5
+          ls -d build/Build/Products/Release-iphonesimulator/App.app
+      - name: Open it and take pictures
+        run: |
+          set -euo pipefail
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')]; print(l[-1]['udid']); print(l[-1]['name'],file=sys.stderr)")
+          xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" -b >/dev/null
+          xcrun simctl install "$ID" build/Build/Products/Release-iphonesimulator/App.app
+          xcrun simctl launch "$ID" com.musi.app; mkdir -p shots
+          sleep 20; xcrun simctl io "$ID" screenshot shots/1.png; sleep 25; xcrun simctl io "$ID" screenshot shots/2.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.musi.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-pictures, path: phone/iphone/shots }
+      - name: Send it to TestFlight
+        if: env.P8 != '' && env.KEY_ID != '' && env.ISSUER != '' && env.TEAM != ''
+        run: |
+          set -euo pipefail
+          KEY="$RUNNER_TEMP/key.p8"; trap 'rm -f "$KEY"' EXIT; printf '%s' "$P8" > "$KEY"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/Musi.xcarchive "${AUTH[@]}" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER archive | tail -5
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" -c "Add :destination string upload" -c "Add :teamID string $TEAM" -c "Add :signingStyle string automatic" build/export.plist
+          xcodebuild -exportArchive -archivePath build/Musi.xcarchive -exportOptionsPlist build/export.plist -exportPath build/out "${AUTH[@]}"
