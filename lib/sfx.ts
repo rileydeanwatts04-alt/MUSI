@@ -21,7 +21,7 @@ let asking = 0;
 export async function asks<T>(go: () => Promise<T>): Promise<T> { asking++; try { const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession; if (s && s.type !== "auto") s.type = "auto"; } catch { /* older phones */ } try { if (ac?.state === "running") await Promise.race([ac.suspend(), new Promise((r) => setTimeout(r, 150))]); } catch { /* nothing playing */ } try { return await go(); } finally { asking--; } }
 export const track = (s: MediaStream) => s.getAudioTracks().forEach((t) => mics.add(t));
 // Quiet whenever there's something to listen to, or a microphone might be on.
-export const hush = () => asking > 0 || document.hidden || Array.from(mics).some((t) => t.readyState === "live") || document.documentElement.dataset.calm !== undefined || /^\/(studio|live|sing|play|scan)(\/|$)/.test(location.pathname.replace(/^\/MUSI\/app/, "")) || !!document.querySelector("[data-playing],[data-call]") || Array.from(document.querySelectorAll<HTMLMediaElement>("audio,video")).some((m) => !m.paused && !(m.muted && !m.srcObject));
+export const hush = () => asking > 0 || document.hidden || Array.from(mics).some((t) => t.readyState === "live") || document.documentElement.dataset.calm !== undefined || /^\/(studio|live|sing|play|scan)(\/|$)/.test(location.pathname.replace(/^\/MUSI\/app/, "")) || !!document.querySelector("[data-playing],[data-call],.intro") || Array.from(document.querySelectorAll<HTMLMediaElement>("audio,video")).some((m) => !m.paused && !(m.muted && !m.srcObject));
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12), TUNE = [72, 74, 76, 79, 81, 84, 81, 79, 76, 74];
 function note(n: number, at: number, len: number, v: number, pack: Pack, slide = 0) {
   const c = ac!, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), f = hz(n + get().pitch); len *= get().len * (pack === "bells" ? 2.2 : pack === "space" ? 1.8 : 1); o.type = pack === "retro" ? "square" : pack === "synth" ? "sawtooth" : ["bubble", "bells", "marimba", "space"].includes(pack) ? "sine" : "triangle"; if (pack === "synth") v *= 0.6; if (pack === "retro") v *= 0.7;
@@ -53,6 +53,6 @@ export function sfx(k: Kind, test = false) {
   if (!test && (small && t - last < 45)) return; last = t; if (s.buzz && touch() && BUZZ[k] && (s.on || test)) try { navigator.vibrate?.(BUZZ[k]!); } catch { /* not on this phone */ } if (!s.on && !test) return;
   try {
     if (!ac) { ac = new AudioContext(); out = ac.createGain(); const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination); const d = ac.createDelay(1), back = ac.createGain(); wet = ac.createGain(); d.delayTime.value = 0.17; back.gain.value = 0.42; out.connect(wet).connect(d).connect(c); d.connect(back).connect(d); }
-    out!.gain.value = s.vol; wet!.gain.value = s.echo * 0.7; if (ac.state !== "running") ac.resume().then(() => make(k, pack)).catch(() => {}); else make(k, pack);
+    out!.gain.value = s.vol; wet!.gain.value = s.echo * 0.7; if (ac.state !== "running") { const from = performance.now(); ac.resume().then(() => { if (performance.now() - from < 400) make(k, pack); }).catch(() => {}); } else make(k, pack);
   } catch { /* no sound on this phone */ }
 }
