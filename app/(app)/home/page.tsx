@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Tray from "@/components/stories/Tray";
 import Today from "@/components/play/Today";
 import Now from "@/components/events/Now";
 import { PLACES } from "@/lib/places";
@@ -24,6 +25,7 @@ export default function Home() {
   }, []);
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-6">
+      <Tray />
       <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#7c3aed] via-[#5b21b6] to-[#2e1065] p-7 sm:p-10">
         <div className="relative z-10 max-w-md space-y-4"><h1 className="text-4xl font-extrabold sm:text-5xl">{["", "You", "New member"].includes(me.name) ? "Welcome to Musi" : `Hey ${me.name}`}</h1><p className="text-lg text-white/80">Share a song, find people to make music with, or see who’s playing near you.</p>
           <div className="flex flex-wrap gap-3"><Link href="/community" className="rounded-full bg-white px-6 py-3 font-semibold text-[#4c1d95]">Share something</Link><Link href="/studio" className="rounded-full bg-white/15 px-6 py-3 font-semibold">Make a song</Link><Link href="/live" className="rounded-full bg-white/15 px-6 py-3 font-semibold">Watch live</Link></div></div>

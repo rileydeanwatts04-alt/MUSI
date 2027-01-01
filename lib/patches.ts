@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "8.7", title: "Stories", changes: ["Add a photo, video or a few words to your story. It’s gone after 24 hours", "Play one of your own songs on it, and choose who can see it", "See who’s watched, and reply to other people’s stories"] },
   { version: "8.6", title: "Musi in your phone’s browser", changes: ["Open rileydeanwatts04-alt.github.io on your phone to use Musi there", "Add it to your home screen and it opens like an app"] },
   { version: "8.5", title: "Tidying up", changes: ["Small fixes"] },
   { version: "8.2", title: "Meet Duet", changes: ["Duet helps you find music friends, bandmates and people to go to gigs with", "If you both tap Connect, you can message each other", "Under-18s and adults are kept apart"] },

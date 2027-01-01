@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { TrendingUp } from "lucide-react";
 import Avatar from "./Avatar";
+import Tray from "./stories/Tray";
 import Badges from "./Badges";
 import LiveFeed, { KINDS } from "./LiveFeed";
 import { db } from "@/lib/supabase";
@@ -25,10 +26,11 @@ export default function CommunityLive({ tag, post, clear }: { post: string; tag:
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-6 p-5 lg:flex-row">
       <section className="min-w-0 flex-1 space-y-4">
+        {view !== "Swipe" && <Tray />}
         {view !== "Swipe" && <div className="flex gap-5 overflow-x-auto pb-1 text-center text-xs">
           {members.map((m) => (
             <Link key={m.id} href={`/user?id=${m.id}`} className="shrink-0">
-              <div className="mx-auto w-fit rounded-full border-2 border-purple p-1 "><Avatar src={m.avatar || undefined} name={m.name} className="h-16 w-16 text-xl" /></div>
+              <div className="mx-auto w-fit rounded-full p-1"><Avatar src={m.avatar || undefined} name={m.name} className="h-16 w-16 text-xl" /></div>
               <p className="mt-1 w-20 truncate">{m.name}</p>
               {!!m.tags?.length && <p className="w-20 truncate text-[10px] text-teal">{m.tags.join(" · ")}</p>}
             </Link>

@@ -13,6 +13,7 @@ import Mascot from "@/components/Mascot";
 import Avatar from "@/components/Avatar";
 import { db } from "@/lib/supabase";
 import { iphone } from "@/lib/phone";
+import Stories from "@/components/stories/Stories";
 import { useAccess } from "@/lib/access";
 import { usePremium } from "@/lib/premium";
 import { lookOf } from "@/lib/looks";
@@ -68,6 +69,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Updates />
         {ready && user && <Calls />}
         {ready && user && <Gift />}
+        {ready && user && <Stories />}
         {ready && user && <Back />}
         {ready && helper && <div className={spotify ? "max-xl:hidden" : /^\/(groups|live|events|collaborate|messages|ultra)/.test(path) ? "max-md:hidden" : "contents"}><Mascot /></div>}
         {menu && <div className="glass absolute inset-x-3 bottom-20 z-50 grid max-h-[70vh] grid-cols-3 gap-2 overflow-y-auto p-3 md:hidden">{nav.map(([Icon, label, href]) => <Link key={label} href={href} onClick={() => setMenu(false)} className="flex flex-col items-center gap-2 rounded-xl bg-line p-3 text-center text-xs"><Icon size={20} />{label}</Link>)}</div>}
