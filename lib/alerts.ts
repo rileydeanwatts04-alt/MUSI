@@ -2,7 +2,7 @@ import { db } from "./supabase";
 import { web } from "./phone";
 // Alerts outside the app. Phones use the browser's push alerts; computers show their own pop-ups while Musi is running.
 export type Way = "push" | "computer" | "old" | "home" | "blocked" | "none";
-export const KINDS = [["chats", "Private chats", "Someone messages you"], ["calls", "Calls", "Someone’s ringing you"], ["groups", "Group chats", "New messages, every 10 minutes at most"], ["social", "Likes, comments and followers", "On your posts and profile"], ["events", "Lives, gigs and events", "When something’s starting"], ["musi", "News from Musi", "Your ideas and membership"]] as const;
+export const KINDS = [["chats", "Private chats", "Someone messages you"], ["calls", "Calls", "Someone’s ringing you"], ["groups", "Group chats", "New messages, every 10 minutes at most"], ["social", "Likes, comments and followers", "On your posts and profile"], ["events", "Songs, lives, gigs and events", "New music, and when something’s starting"], ["musi", "News from Musi", "Your ideas and membership"]] as const;
 const OFF = "musi-alerts-off"; // Alerts turned off on this device only.
 export const offHere = () => { try { return localStorage.getItem(OFF) === "1"; } catch { return false; } };
 export const setOffHere = (v: boolean) => { try { if (v) localStorage.setItem(OFF, "1"); else localStorage.removeItem(OFF); } catch { /* private window */ } };

@@ -23,7 +23,7 @@ export default function Alerts() {
   }, []);
   if (!ask) return null;
   const later = () => { try { localStorage.setItem(LATER, String(Date.now())); } catch {} setAsk(false); };
-  return <section aria-label="Turn on alerts" className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[86] mx-auto flex max-w-md items-start gap-3 rounded-3xl border border-purple/50 bg-[#1d1730] p-4 shadow-2xl"><BellRing size={34} className="shrink-0 text-purple" />
+  return <section aria-label="Turn on alerts" className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[86] mx-auto flex max-w-md items-start gap-3 rounded-[24px] border border-purple/50 bg-[#1d1730] p-4 shadow-2xl"><BellRing size={34} className="shrink-0 text-purple" />
     <div className="min-w-0 flex-1 space-y-2"><b className="block text-base">Know when someone messages you</b><p className="text-slate-200">Get alerts on your phone, even when Musi’s closed.</p><button disabled={busy} className="rounded-full bg-purple px-5 py-2 font-semibold disabled:opacity-50" onClick={async () => { setBusy(true); const r = await turnOn(); setBusy(false); if (r === "on" || !r) later(); else setNote(r); }}>Turn on alerts</button><p role="status" className="text-sm text-slate-300 empty:hidden">{note}</p></div><button aria-label="Not now" className="p-1 text-slate-400" onClick={later}><X size={20} /></button></section>;
 }
 // In Settings on every version.

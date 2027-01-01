@@ -7,6 +7,7 @@ import { AllowSettings } from "@/components/Allow";
 import ChangePassword from "@/components/ChangePassword";
 import { Blocked, DeleteAccount } from "@/components/Safety";
 import Link from "next/link";
+import Verify from "@/components/Verify";
 import AdminTools from "@/components/AdminTools";
 import { Accessibility } from "lucide-react";
 import { LOOKS, lookOf } from "@/lib/looks";
@@ -46,6 +47,7 @@ export default function Settings() {
       <AlertSettings />
       <AllowSettings />
       <SoundSettings />
+      <Verify />
       <section className={card}><h2 className="font-semibold">Emails</h2><MailSwitch /></section>
       <section className={card}><h2 className="font-semibold">Account and data</h2>
         <Link href="/profile" className="chip w-fit">Edit profile, photo and pronouns</Link>

@@ -27,7 +27,7 @@ export default function Detail({ id }: { id: string }) {
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
       <Link href="/collaborate" className="text-slate-400 hover:underline">← All collabs</Link>
-      <section className="space-y-4 rounded-[28px] bg-gradient-to-br from-[#6d28d9] to-[#2e1065] p-6">
+      <section className="space-y-4 rounded-[24px] bg-gradient-to-br from-[#6d28d9] to-[#2e1065] p-6">
         <div className="flex flex-wrap items-start gap-3"><div className="mr-auto min-w-0"><h1 className="break-words text-3xl font-extrabold">{c.title}</h1><p className="text-white/80">{[c.genre, `${c.bpm} BPM`, c.music_key, PRIVACY[c.privacy][0], c.status === "finished" && "Finished"].filter(Boolean).join(" · ")}</p></div>{own && <button className="chip !bg-white/20" onClick={() => setEditing(!editing)}>Edit</button>}</div>
         {c.about && <p className="max-w-2xl whitespace-pre-wrap break-words">{c.about}</p>}
         <div className="h-2.5 overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full bg-white" style={{ width: `${c.progress}%` }} /></div><p>{c.stage || `${c.progress}% done`}{c.goal && ` · Goal: ${c.goal}`}{late !== null && ` · ${late > 1 ? `${late} days left` : late === 1 ? "Due today" : "Past its finish date"}`}</p>

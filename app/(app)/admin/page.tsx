@@ -6,6 +6,8 @@ import { ArrowLeft } from "lucide-react";
 import { Count, Tiles, TOOLS, useWaiting } from "@/components/AdminTools";
 import MerchLink from "@/components/merch/Link";
 import { roleOf, useAuth } from "@/lib/auth";
+import Stats from "@/components/Stats";
+import { VerifyDesk } from "@/components/Verify";
 import Moderation from "@/components/Moderation";
 import { db } from "@/lib/supabase";
 import LiveAdmin from "@/components/LiveAdmin";
@@ -30,7 +32,7 @@ const people = ["rileywatts", "kaveemusic", "Jordan Lee", "Maya Solis", "Kai Nak
 function Tools({ founder }: { founder: boolean }) {
   const q = useSearchParams().get("tool") ?? "", picked = TOOLS.some((t) => t[0] === q) ? q : "", at = picked || "inbox", n = useWaiting(true), seen = useRef(new Set<string>()); seen.current.add(at);
   useEffect(() => { document.getElementById("content")?.scrollTo(0, 0); }, [at]);
-  const body: Record<string, React.ReactNode> = { inbox: <Inbox />, reports: <SafetyAdmin />, members: <LiveAdmin founder={founder} />, groups: <StaffPanel />, gigs: <SiteAdmin />, ideas: <IdeasAdmin />, vision: <Switch />, account: <MusiAccount />, money: <><AdminPremium founder={founder} /><MerchLink /></>, app: <>{founder && <PublishUpdate />}<Database founder={founder} /><BugLog /></> };
+  const body: Record<string, React.ReactNode> = { stats: <Stats />, inbox: <Inbox />, reports: <SafetyAdmin />, members: <><VerifyDesk /><LiveAdmin founder={founder} /></>, groups: <StaffPanel />, gigs: <SiteAdmin />, ideas: <IdeasAdmin />, vision: <Switch />, account: <MusiAccount />, money: <><AdminPremium founder={founder} /><MerchLink /></>, app: <>{founder && <PublishUpdate />}<Database founder={founder} /><BugLog /></> };
   return <main className="mx-auto w-full max-w-[1400px] p-4 md:p-6"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h1 className={`text-3xl font-bold ${picked ? "max-lg:hidden" : ""}`}>Admin panel</h1>{picked && <Link href="/admin" className="chip !px-5 !py-2.5 lg:hidden"><ArrowLeft size={18} />All tools</Link>}<span className="chip">{founder ? "Founder" : "Admin"}</span></div>
     {!picked && <div className="lg:hidden"><Tiles n={n} /></div>}
     <div className="lg:flex lg:items-start lg:gap-6"><nav aria-label="Admin tools" className="glass sticky top-4 hidden w-60 shrink-0 space-y-1 p-2 lg:block">{TOOLS.map(([k, name, , Icon]) => <Link key={k} href={`/admin?tool=${k}`} aria-current={at === k ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${at === k ? "bg-purple font-semibold text-white" : "hover:bg-line"}`}><Icon size={19} className="shrink-0" /><span className="min-w-0 flex-1">{name}</span><Count n={n[k]} /></Link>)}</nav>

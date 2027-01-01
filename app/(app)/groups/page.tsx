@@ -4,10 +4,16 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, MessagesSquare, Search, ShieldCheck, Users } from "lucide-react";
+import { useCall } from "@/lib/explore";
 import Room from "@/components/groups/Room";
 import { db } from "@/lib/supabase";
 
 type Mine = { id: string; kind: string; name: string; about: string; topic: string; members: number; unread: number };
+type Pick = { id: string; name: string; about: string; topic: string; members: number; featured: boolean };
+function Featured({ join }: { join: (g: string) => void }) {
+  const { data } = useCall<Pick[]>("group_picks"), list = data?.filter((g) => g.featured).slice(0, 4) ?? []; if (!list.length) return null;
+  return <section className="space-y-3"><h2 className="text-xl font-semibold">Picked by Musi</h2><div className="grid gap-3 sm:grid-cols-2">{list.map((g) => <article key={g.id} className="flex flex-col gap-2 rounded-[24px] bg-gradient-to-br from-[#6d28d9] to-[#2e1065] p-5"><h3 className="break-words text-xl font-bold">{g.name}</h3>{g.about && <p className="line-clamp-2 break-words text-white/85">{g.about}</p>}<div className="mt-auto flex items-center gap-3 pt-2"><span className="mr-auto text-sm text-white/80">{g.topic && `${g.topic}, `}{g.members} {g.members === 1 ? "member" : "members"}</span><button className="rounded-full bg-white px-5 py-2 font-semibold text-[#4c1d95]" onClick={() => join(g.id)}>Join</button></div></article>)}</div></section>;
+}
 const field = "w-full rounded-xl bg-line px-4 py-2";
 function Groups() {
   const id = useSearchParams().get("id"), router = useRouter(), [mine, setMine] = useState<Mine[]>([]), [found, setFound] = useState<Omit<Mine, "kind" | "unread">[]>([]), [invites, setInvites] = useState<{ grp: string; groups: { name: string; kind: string } | null }[]>([]), [q, setQ] = useState(""), [making, setMaking] = useState<"" | "community" | "chat">(""), [note, setNote] = useState("Loading…"), [busy, setBusy] = useState(false);
@@ -29,6 +35,7 @@ function Groups() {
       {!!invites.length && <section className="space-y-3"><h2 className="text-xl font-semibold">Invites</h2>{invites.map((i) => <div key={i.grp} className="glass flex items-center gap-2 p-4"><b className="mr-auto min-w-0 truncate">{i.groups?.name}</b><button className="chip !bg-purple" onClick={() => join(i.grp)}>Join</button><button className="chip" onClick={async () => { const uid = (await db!.auth.getSession()).data.session?.user.id; const { error } = await db!.from("group_invites").delete().match({ grp: i.grp, person: uid }); setNote(error?.message ?? ""); load(q); }}>No thanks</button></div>)}</section>}
       {mine.some((g) => g.kind === "staff") && <section className="space-y-3"><h2 className="text-xl font-semibold">Staff</h2>{mine.filter((g) => g.kind === "staff").map(row)}</section>}
       {!!mine.length && <div className="grid items-start gap-6 md:grid-cols-2">{([["chat", "Your chats"], ["community", "Your communities"]] as const).map(([k, n]) => { const l = mine.filter((g) => g.kind === k); return !!l.length && <section key={k} className="space-y-3"><h2 className="text-xl font-semibold">{n}</h2>{l.map(row)}</section>; })}</div>}
+      <Featured join={join} />
       <section className="space-y-3"><form className="flex flex-wrap items-center gap-3" onSubmit={(e) => { e.preventDefault(); load(q); }}><h2 className="mr-auto text-xl font-semibold">Find a group</h2><label className="flex items-center gap-2 rounded-xl bg-line px-3"><Search size={16} className="text-slate-400" /><input aria-label="Search groups" placeholder="Genre, town or name" value={q} onChange={(e) => setQ(e.target.value)} className="bg-transparent outline-none" /></label><button className="chip">Search</button></form>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{found.map((g) => <article key={g.id} className="glass flex flex-col gap-2 p-5"><h3 className="break-words text-lg font-bold">{g.name}</h3><p className="text-xs text-slate-400">{[g.topic, `${g.members} ${g.members === 1 ? "member" : "members"}`].filter(Boolean).join(" · ")}</p>{g.about && <p className="line-clamp-3 break-words text-slate-300">{g.about}</p>}<button className="chip mt-auto w-fit !bg-purple !px-5" onClick={() => join(g.id)}>Join</button></article>)}</div>
         {!found.length && !note && <p className="text-slate-400">{q ? "Nothing matches that yet." : "No other open groups yet. Start the first one!"}</p>}</section>

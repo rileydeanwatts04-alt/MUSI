@@ -3,7 +3,7 @@ import { ExternalLink, Music2, Play, Plus, Trash2, User } from "lucide-react";
 import { NAMES, openUrl, useSpotify, type Pick } from "@/lib/spotify";
 export default function Card({ p, onDrop, onAdd, onMine, by, busy }: { p: Pick; onDrop?: () => void; onAdd?: () => void; onMine?: () => void; by?: React.ReactNode; busy?: boolean }) {
   const play = useSpotify((s) => s.play), r = { kind: p.kind, id: p.spotify_id, title: p.title }, artist = p.kind === "artist";
-  return <li className="flex flex-col gap-3 rounded-3xl border border-white/[.07] bg-[#15111e] p-4">
+  return <li className="flex flex-col gap-3 rounded-[24px] border border-white/[.07] bg-[#15111e] p-4">
     <div className="flex items-center gap-3">{p.image ? <img src={p.image} alt="" loading="lazy" className={`h-16 w-16 shrink-0 object-cover ${artist ? "rounded-full" : "rounded-lg"}`} /> : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-line"><Music2 /></span>}
       <div className="min-w-0 flex-1"><b className="line-clamp-2 break-words">{p.title}</b><p className="text-sm text-slate-400">{NAMES[p.kind]} on Spotify{by && <> · {by}</>}</p></div>
       {onDrop && <button disabled={busy} aria-label={`Remove ${p.title}`} className="p-2 text-slate-400 hover:text-white" onClick={onDrop}><Trash2 size={18} /></button>}</div>

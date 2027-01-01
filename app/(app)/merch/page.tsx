@@ -1,4 +1,5 @@
 "use client";
+import Bones from "@/components/Bones";
 import { useEffect, useRef, useState } from "react";
 import { Minus, PackageCheck, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
 import Desk from "@/components/merch/Desk";
@@ -25,9 +26,9 @@ export default function Merch() {
   useEffect(() => { if (!wait) return; let n = 0; const t = setInterval(async () => { n++; await ask({ do: "check" }); await load(); if (n > 75) setWait(""); }, 8000); return () => clearInterval(t); }, [wait, load]);
   useEffect(() => { if (wait && shop && shop.mine.length > before.current) { setWait(""); put([]); setSay("Order in! Thank you. We’ll tell you when it’s on its way."); } }, [shop, wait]);
   const pay = async () => { setBusy(true); setSay(""); before.current = shop!.mine.length; const r = await ask({ basket: live }); setBusy(false); if (!r.url) return setSay(r.error ?? "That didn’t work. Try again in a minute."); setWait(r.url); window.open(r.url, "_blank", "noopener"); };
-  if (!shop) return <main className="mx-auto max-w-6xl p-6"><p role="status">{note}</p></main>;
+  if (!shop) return <main className="mx-auto max-w-6xl p-6"><Bones note={note} tall /></main>;
   if (!shop.open && !shop.founder && !shop.mine.length) return <main className="mx-auto max-w-6xl p-6"><p className="text-lg">There’s nothing here right now.</p></main>;
-  return <main className="mx-auto max-w-6xl space-y-7 p-4 sm:p-6"><header className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#7c3aed] via-[#a21caf] to-[#f97316] p-7 pr-32 sm:p-10 sm:pr-64"><h1 className="text-5xl font-extrabold">Musi merch</h1><p className="mt-2 text-lg">Wear it to the gig. Drink out of it the morning after.</p><p className="mt-4 flex items-center gap-2 font-semibold"><Truck size={20} />{shop.open ? "Free UK delivery. Printed when you order." : "Opening soon. Have a look around."}</p><img src="/mascot/yay.svg" alt="" className="absolute -bottom-3 right-2 h-32 sm:right-12 sm:h-52" /></header>
+  return <main className="mx-auto max-w-6xl space-y-7 p-4 sm:p-6"><header className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#7c3aed] via-[#a21caf] to-[#f97316] p-7 pr-32 sm:p-10 sm:pr-64"><h1 className="text-5xl font-extrabold">Musi merch</h1><p className="mt-2 text-lg">Wear it to the gig. Drink out of it the morning after.</p><p className="mt-4 flex items-center gap-2 font-semibold"><Truck size={20} />{shop.open ? "Free UK delivery. Printed when you order." : "Opening soon. Have a look around."}</p><img src="/mascot/yay.svg" alt="" className="absolute -bottom-3 right-2 h-32 sm:right-12 sm:h-52" /></header>
     {shop.founder && <Desk shop={shop} reload={load} />}
     {!!count && <button className="sticky top-20 z-20 ml-auto flex items-center gap-2 rounded-full bg-white px-5 py-3 font-bold text-[#2e1065] shadow-xl" onClick={() => box.current?.scrollIntoView({ behavior: "smooth", block: "center" })}><ShoppingBag size={19} />{count} in basket, {pounds(sum)}</button>}<Say>{say}</Say>
     {["T-shirt", "Hoodie", "Mug"].map((k) => { const l = shop.items.filter((t) => t.kind === k && t.on); return !!l.length && <section key={k} className="space-y-4"><h2 className="text-2xl font-bold">{k}s</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{l.map((t) => <Card key={t.id} t={t} open={shop.open} add={add} />)}</div></section>; })}

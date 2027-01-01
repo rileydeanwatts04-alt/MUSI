@@ -8,7 +8,7 @@ export default function SiteAdmin() {
   const [gigs, setGigs] = useState<Gig[]>([]), [msgs, setMsgs] = useState<Msg[]>([]), [tags, setTags] = useState(""), [news, setNews] = useState(""), [note, setNote] = useState("");
   const load = useCallback(async () => {
     if (!db) return;
-    setGigs(((await db.from("gigs").select("id,title,venue,town,starts_at,status").order("starts_at")).data as Gig[]) ?? []);
+    setGigs(((await db.from("gigs").select("id,title,venue,town,starts_at,status").gte("starts_at", new Date(Date.now() - 864e5).toISOString()).order("starts_at").limit(300)).data as Gig[]) ?? []);
     setMsgs(((await db.from("support_requests").select().order("created_at", { ascending: false }).limit(50)).data as Msg[]) ?? []);
     const c = (await db.from("app_config").select()).data ?? [];
     setNews(c.find((x) => x.key === "announcement")?.value ?? ""); setTags(c.find((x) => x.key === "hashtags")?.value ?? "");

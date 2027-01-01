@@ -14,7 +14,7 @@ export default function Support() {
     setBusy(false); setNote(error ? "Your message wasn’t sent. Please try again or email musisupport@gmail.com." : "Message sent! 💜"); if (!error) setMessage("");
   };
   return (
-    <main className="mx-auto max-w-xl p-6"><form onSubmit={send} className="glass space-y-3 p-5"><h1 className="text-3xl font-bold">🎧 Musi Support</h1>
+    <main className="mx-auto max-w-xl p-6"><form onSubmit={send} className="glass space-y-3 p-5"><h1 className="text-3xl font-bold">Contact support</h1>
       <input required type="email" aria-label="Your email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
       <select aria-label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} className={field}>{subjects.map((s) => <option key={s}>{s}</option>)}</select>
       <textarea required maxLength={4000} rows={6} aria-label="Message" placeholder="Message" value={message} onChange={(e) => setMessage(e.target.value)} className={field} />

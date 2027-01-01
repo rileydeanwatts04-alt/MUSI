@@ -20,8 +20,14 @@ import { ringStyle, themeStyle, tint, track, usePremium, type Item, type Style }
 
 type Extras = { founding?: number | null; champion?: { year: number; country: string; id: string } | null; vision?: { id: string; country: string } | null; book?: boolean; club?: string | null; tier?: string; ultra?: boolean; style?: Partial<Style> | null; portfolio?: { headline: string; releases: Item[]; wins: Item[]; links: Item[] } | null; pins?: string[]; locked?: number; spotlight?: string | null };
 type P = { id: string; name: string; role: string; official?: boolean; avatar: string; banner?: string; tags: string[]; badges: string[]; bio: string; pronouns: string; location: string };
-const card = "rounded-3xl border border-white/[.07] bg-[#15111e] p-4", field = "w-full rounded-lg bg-line px-3 py-2";
+const card = "rounded-[24px] border border-white/[.07] bg-[#15111e] p-4", field = "w-full rounded-lg bg-line px-3 py-2";
 
+// What this artist has coming up. Hidden when there's nothing on.
+function Gigs({ who }: { who: string }) {
+  const [list, setList] = useState<{ id: string; title: string; venue: string; town: string; starts_at: string }[]>([]);
+  useEffect(() => { db?.from("gigs").select("id,title,venue,town,starts_at").eq("author", who).eq("status", "approved").gte("starts_at", new Date().toISOString()).order("starts_at").limit(5).then(({ data }) => setList(data ?? [])); }, [who]);
+  return list.length ? <section className={`${card} !p-5`}><h2 className="mb-1 text-lg font-semibold">Upcoming gigs</h2><ul>{list.map((g) => <li key={g.id} className="border-t border-line first:border-0"><Link href={`/gigs?id=${g.id}`} className="flex flex-wrap items-baseline gap-x-4 py-3 hover:underline"><b className="min-w-0 flex-1 basis-40 break-words">{g.title}</b><span className="text-slate-300">{g.venue}, {g.town}</span><span className="text-slate-400">{new Date(g.starts_at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</span></Link></li>)}</ul></section> : null;
+}
 // Everything on a profile is stored in the database, so it survives updates and works on every device.
 export default function ProfileView({ id = "" }: { id?: string }) {
   const [me, setMe] = useState(""), [p, setP] = useState<P | null>(), [draft, setDraft] = useState<P | null>(null);
@@ -81,7 +87,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
   };
   return (
     <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-      <section className={`th overflow-hidden rounded-3xl border border-white/[.07] ${x.style?.theme ? "" : "bg-[#15111e]"}`}>{x.style?.theme && <div className={`th-bg t-${x.style.theme}`} style={themeStyle(x.style)} />}
+      <section className={`th overflow-hidden rounded-[24px] border border-white/[.07] ${x.style?.theme ? "" : "bg-[#15111e]"}`}>{x.style?.theme && <div className={`th-bg t-${x.style.theme}`} style={themeStyle(x.style)} />}
         <div className="relative aspect-[3/1] max-h-64 w-full bg-cover bg-center" style={{ backgroundImage: `${x.style?.theme ? "" : "linear-gradient(#0000 55%,#15111e),"}url(${p.banner || "/art/purple.jpg"})` }}>{edit && <div className="absolute right-3 top-3 flex gap-2"><label className="chip cursor-pointer !bg-black/60">{p.banner ? "Change banner" : "Add a banner"}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { await save({ banner: await bannerImage(f) }); } catch { setNote("Try a JPG or PNG picture."); } }} /></label>{p.banner && <button disabled={busy} className="chip !bg-black/60" onClick={() => save({ banner: "" })}>Remove</button>}</div>}</div>
         <div className="relative -mt-14 flex flex-wrap items-end gap-x-4 gap-y-4 px-5 pb-5">
           <div className="text-center"><span className={`fr ${x.champion ? "fr-gold" : x.style?.frame ? `fr-${x.style.frame}` : ""}`} style={x.style?.frame === "spin" ? ringStyle(x.style.ring, x.style.speed) : undefined}>{story ? <button aria-label={mine ? "Watch your story" : `Watch ${p.name}’s story`} onClick={() => useStories.setState({ open: p.id })} className={`block rounded-full p-1 ${ring(mine || !!story.fresh)}`}><span className="block rounded-full border-4 border-[#15111e]"><Avatar src={p.avatar || undefined} name={p.name} className="h-28 w-28 text-4xl !ring-0" /></span></button> : <Avatar src={p.avatar || undefined} name={p.name} className="h-28 w-28 text-4xl" />}</span>
@@ -90,7 +96,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
           <div className="w-full min-w-0 sm:order-3">
             <h1 className={`text-[1.75rem] font-bold leading-tight [overflow-wrap:break-word] sm:text-4xl ${x.style?.font ? `f-${x.style.font}` : ""}`} style={{ color: tint(x.style) }}>{p.name}</h1>
             {(p.pronouns || p.location) && <p className="mt-1 flex flex-wrap gap-x-2 text-slate-400">{p.pronouns && <span>{p.pronouns}</span>}{p.pronouns && p.location && <span aria-hidden>·</span>}{p.location && <span>{p.location}</span>}</p>}
-            <p className="mt-2 flex flex-wrap gap-x-4 text-slate-300">{["posts", "followers", "following"].map((l, i) => <span key={l}><b className="text-white">{counts[i]}</b> {l}</span>)}{streak > 1 && <span className="text-amber-300">🔥 {streak}-day practice streak</span>}</p></div>
+            <p className="mt-2 flex flex-wrap gap-x-4 text-slate-300">{["posts", "followers", "following"].map((l, i) => <span key={l}><b className="text-white">{counts[i]}</b> {l}</span>)}{streak > 1 && <span className="text-amber-300">{streak}-day practice streak</span>}</p></div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:order-2 sm:w-auto sm:flex-1 sm:justify-end">
           {mine && !p.official && <button className="rounded-full bg-gradient-to-r from-[#ec4899] to-[#a855f7] px-5 py-2 font-semibold" onClick={() => useStories.setState({ adding: true })}>Add to story</button>}
           {edit && !draft && <button className="rounded-full border border-purple px-5 py-2 font-semibold" onClick={() => { setNote(""); setDraft(p); }}>Edit profile</button>}
@@ -112,7 +118,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
           {!!x.portfolio?.links.length && <nav aria-label={`Find ${p.name} on`} className="flex flex-wrap gap-2">{x.portfolio.links.map((r, i) => { const s = placeOf(r.url) ?? SITE; return <a key={i} href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="flex max-w-full items-center gap-2 rounded-2xl px-4 py-2.5 font-semibold text-white ring-1 ring-white/20 hover:brightness-125" style={{ background: s.colour }}><s.icon size={22} aria-hidden className="shrink-0" /><span className="truncate">{s === SITE ? r.title : s.name}</span></a>; })}</nav>}
           <p aria-live="polite" className="text-teal">{note}</p>
           {mine ? <div className="flex flex-wrap items-center gap-2"><span className="text-slate-400">I am a:</span>{PROFILE_TAGS.map((t) => { const on = p.tags.includes(t); return <button key={t} disabled={busy} aria-pressed={on} onClick={() => save({ tags: on ? p.tags.filter((x) => x !== t) : [...p.tags, t] })} className={`chip ${on ? "ring-2 ring-teal" : ""}`}>{t}</button>; })}</div>
-            : !!p.tags.length && <p className="text-teal">{p.tags.join(" · ")}</p>}
+            : !!p.tags.length && <p className="text-teal">{p.tags.join(", ")}</p>}
           <Badges list={p.badges} role={p.role} official={p.official} plus={p.official ? "" : x.ultra ? "ultra" : x.tier} full />
           {x.founding && <p className="w-fit rounded-full bg-gradient-to-r from-amber-200 to-amber-500 px-5 py-2.5 font-extrabold text-[#2b1500]">Founding Member #{x.founding}</p>}
           {x.champion && <Link href={`/vision?entry=${x.champion.id}`} className="flex w-fit max-w-full items-center gap-3 rounded-full bg-gradient-to-r from-amber-200 to-amber-500 px-5 py-2.5 font-extrabold text-[#2b1500]"><img src={`/flags/${x.champion.country}.svg`} alt="" className="h-5 w-[30px] rounded-[3px]" />musiVISION World Champion {x.champion.year}</Link>}
@@ -126,6 +132,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
         {!!x.portfolio.wins.length && <div><h3 className="mb-2 font-semibold text-slate-300">Achievements</h3><ul className="space-y-1.5">{x.portfolio.wins.map((r, i) => <li key={i} className="flex gap-2"><Star size={16} className="mt-0.5 shrink-0 text-amber-300" aria-hidden /><span className="break-words">{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">{r.title}</a> : r.title}{r.year && <span className="text-slate-400"> · {r.year}</span>}</span></li>)}</ul></div>}</section>}
       {!!me && !p.official && <OnProfile who={p.id} name={p.name} mine={mine} />}
       {p.official && <section className={`${card} space-y-3 !p-5`}><h2 className="text-lg font-semibold">Our partners</h2><Link href="/studio" className="flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-br from-[#5b21b6] to-[#1e1038] p-4"><span className="mr-auto"><b className="flex items-center gap-2 text-xl">Tunio<Tag id="partner" /></b><span className="text-white/80">Our studio partner. Make your song in Tunio, share it on Musi.</span></span><span className="chip !bg-white !px-5 !py-2 font-semibold !text-[#4c1d95]">Get Tunio</span></Link></section>}
+      <Gigs who={p.id} />
       <Roadmap who={p.id} mine={mine} />
       {flag && <Report item={flag} onClose={(n) => { setFlag(null); setNote(n); }} />}
       {!!x.pins?.length && <LiveFeed pins={x.pins} by={p.id} compose={false} />}

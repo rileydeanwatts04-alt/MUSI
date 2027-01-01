@@ -1,19 +1,19 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, CalendarCheck, ChevronRight, Crown, Flag, Globe2, Inbox, Lightbulb, MessagesSquare, Server, ShieldCheck, UsersRound } from "lucide-react";
+import { BadgeCheck, CalendarCheck, ChevronRight, Crown, Flag, Globe2, Inbox, Lightbulb, MessagesSquare, ChartColumn, Server, ShieldCheck, UsersRound } from "lucide-react";
 import { roleOf, useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 // Every admin tool, in the order they show in Settings and in the admin panel.
 export const TOOLS = [
-  ["inbox", "Support inbox", "Read and answer emails", Inbox], ["reports", "Reports and safety", "Reports, word filter, Duet", Flag], ["members", "Members", "Badges, bans and admins", UsersRound], ["groups", "Staff and groups", "Staff chat and group visits", MessagesSquare],
+  ["stats", "Numbers", "Members, posts and plays", ChartColumn], ["inbox", "Support inbox", "Read and answer emails", Inbox], ["reports", "Reports and safety", "Reports, word filter, Duet", Flag], ["members", "Members", "Verify, badges, bans and admins", UsersRound], ["groups", "Staff and groups", "Staff chat and group visits", MessagesSquare],
   ["gigs", "Gigs and notices", "Approve gigs, post a notice", CalendarCheck], ["ideas", "Member ideas", "Approve what gets built", Lightbulb], ["vision", "musiVISION", "Start and run the show", Globe2], ["account", "Musi account", "Post as Musi", BadgeCheck], ["money", "musi+ and money", "Payments, gifts and merch", Crown], ["app", "App and data", "Updates, backups and bugs", Server],
 ] as const;
 // How many things are waiting in each tool.
 export function useWaiting(on: boolean) {
   const [n, setN] = useState<Record<string, number>>({});
   useEffect(() => { if (!on || !db) return; let live = true; const head = { count: "exact", head: true } as const;
-    Promise.all([db.from("support_requests").select("id", head).neq("status", "resolved"), db.from("reports").select("id", head).eq("done", false), db.from("gigs").select("id", head).eq("status", "pending"), db.from("ideas").select("id", head).eq("status", "pending"), db.from("flags").select("id", head).eq("done", false)]).then(([a, b, c, d, f]) => live && setN({ inbox: a.count ?? 0, members: b.count ?? 0, gigs: c.count ?? 0, ideas: d.count ?? 0, reports: f.count ?? 0 })).catch(() => {}); return () => { live = false; }; }, [on]);
+    Promise.all([db.from("support_requests").select("id", head).neq("status", "resolved"), db.from("reports").select("id", head).eq("done", false), db.from("gigs").select("id", head).eq("status", "pending"), db.from("ideas").select("id", head).eq("status", "pending"), db.from("flags").select("id", head).eq("done", false), db.rpc("verify_list")]).then(([a, b, c, d, f, v]) => live && setN({ inbox: a.count ?? 0, members: (b.count ?? 0) + (Array.isArray(v.data) ? v.data.length : 0), gigs: c.count ?? 0, ideas: d.count ?? 0, reports: f.count ?? 0 })).catch(() => {}); return () => { live = false; }; }, [on]);
   return n;
 }
 export const Count = ({ n }: { n?: number }) => n ? <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-pink-600 px-1.5 text-xs font-bold text-white"><span>{n > 99 ? "99+" : n}<span className="sr-only"> waiting</span></span></span> : null;

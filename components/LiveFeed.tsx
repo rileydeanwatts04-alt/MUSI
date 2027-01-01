@@ -22,14 +22,15 @@ import StickerPicker, { Sticker } from "./premium/Sticker";
 type Person = { name: string; plus: string; halo: string; role: string; official: boolean; tags: string[]; badges: string[] };
 export const KINDS = [["post", "Post", ""], ["idea", "Idea spark", "Share a riff, beat or lyric for others to build on"], ["feedback", "Feedback wanted", "Say what you want feedback on"], ["collab", "Looking for", "Who do you need? e.g. a vocalist for an indie track"], ["practice", "Practice", "What did you practise today?"], ["story", "Behind the track", "Tell the story behind the song"]] as const;
 type Row = { id: string; plus_only: boolean; people: { person: string; kind: string; ok: boolean; profiles: { name: string } | null }[]; reactions: { member: string; sticker: string }[]; author: string; kind: string; audio: string; video: string; parent: string | null; body: string; created_at: string; profiles: Person | null; likes: { author: string }[]; comments: { id: string; body: string; author: string; created_at: string; profiles: { name: string; official: boolean } | null }[] };
-type Props = { one?: boolean; pins?: string[]; tag?: string; by?: string; following?: boolean; swipe?: boolean; compose?: boolean; savedOnly?: boolean; songs?: boolean; videos?: boolean; kind?: string };
+type Props = { one?: boolean; pins?: string[]; tag?: string; by?: string; following?: boolean; swipe?: boolean; compose?: boolean; savedOnly?: boolean; songs?: boolean; videos?: boolean; kind?: string; forYou?: boolean };
 const PAGE = 15, REASONS = ["Harassment or hate", "Spam", "Stolen music or images", "Other rule break"];
 const ago = (iso: string) => { const s = (Date.now() - new Date(iso).getTime()) / 1000; return s < 60 ? "Just now" : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : s < 604800 ? `${Math.floor(s / 86400)}d ago` : new Date(iso).toLocaleDateString([], { dateStyle: "medium" }); };
 const like = (v: string) => v.replace(/[\\%_]/g, "\\$&");
 // Hashtags become links, and so does "@Name" for anyone tagged in the post.
 const Text = ({ body, people = [] }: { body: string; people?: Row["people"] }) => <>{body.split(new RegExp(`(#[\\p{L}\\p{N}_]+${people.map((x) => x.profiles?.name).filter(Boolean).sort((a, b) => b!.length - a!.length).map((n) => `|@${n!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).join("")})`, "gu")).map((part, i) => people.some((x) => part === `@${x.profiles?.name}`) ? <Link key={i} href={`/user?id=${people.find((x) => part === `@${x.profiles?.name}`)!.person}`} className="font-semibold text-purple hover:underline">{part}</Link> : part.startsWith("#") && part.length > 1 ? <Link key={i} href={`/community?tag=${encodeURIComponent(part.slice(1).toLowerCase())}`} className="text-purple hover:underline">{part}</Link> : part)}</>;
 
-export default function LiveFeed({ tag = "", by = "", following = false, swipe = false, compose = true, savedOnly = false, songs = false, videos = false, kind = "", pins, one = false }: Props) {
+export default function LiveFeed({ tag = "", by = "", following = false, swipe = false, compose = true, savedOnly = false, songs = false, videos = false, kind = "", pins, one = false, forYou = false }: Props) {
+  const order = useRef<string[]>([]), began = useRef(new Date().toISOString());
   const [type, setType] = useState("post"), [clip, setClip] = useState<Clip | null>(null), [film, setFilm] = useState<Film | null>(null), [parent, setParent] = useState<Row | null>(null), form = useRef<HTMLFormElement>(null);
   const [rows, setRows] = useState<Row[]>([]), [fed, setFed] = useState(false), [me, setMe] = useState(""), [limit, setLimit] = useState(PAGE), [more, setMore] = useState(false);
   const [images, setImages] = useState<Record<string, string>>({}), [faces, setFaces] = useState<Record<string, string>>({});
@@ -63,16 +64,24 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
       if (!ids.length) { setFed(true); setRows([]); setMore(false); return setNote("Tap the bookmark on a post to keep it here."); }
       query = query.in("id", ids);
     }
+    // "For you" is put in order by the database. What's already on screen stays put, so posts never jump about while you read.
+    let picks: string[] = [];
+    if (forYou && !kind && !tag) { const { data: f } = await db.rpc("feed_for_you", { lim: limit + 1 }); picks = ((f ?? []) as string[]).slice(0, 150); if (picks.length) query = query.in("id", picks); }
     const { data, error } = await query.order("created_at", { ascending: false }).limit(limit + 1);
     if (error) { setFed(true); return setNote(`Couldn’t load posts: ${error.message}`); }
-    const list = (data as unknown as Row[]).slice(0, limit);
+    const got = data as unknown as Row[];
+    if (picks.length) {
+      const was = order.current, fresh = picks.filter((x) => !was.includes(x)), at = Object.fromEntries(got.map((p) => [p.id, p.created_at])), early = was.length ? fresh.filter((x) => at[x] > began.current).sort((a, b) => at[b].localeCompare(at[a])) : [];
+      order.current = [...early, ...was, ...fresh.filter((x) => !early.includes(x))]; got.sort((a, b) => order.current.indexOf(a.id) - order.current.indexOf(b.id));
+    }
+    const list = got.slice(0, limit);
     list.forEach((p) => p.comments.sort((a, b) => a.created_at.localeCompare(b.created_at)));
     setFed(true); setRows(list); setMore(data.length > limit); setNote((n) => list.length ? (n === "Posted!" || n.startsWith("Reported") ? n : "") : songs ? "No songs yet. Make one in Tunio, then upload it from the Studio page." : videos ? "No videos yet. Post the first one!" : one ? "That post isn’t here any more." : "No posts here yet.");
     // Pictures are big, so each one is fetched once instead of on every refresh.
     const pics = list.map((p) => p.id).filter((x) => !have.current.images.has(x)), people = Array.from(new Set(list.flatMap((p) => [p.author, ...p.comments.map((c) => c.author)]))).filter((x) => !have.current.faces.has(x));
     if (pics.length) { const { data: d } = await db.from("posts").select("id,image").in("id", pics); if (d) { d.forEach((x) => have.current.images.add(x.id)); setImages((o) => ({ ...o, ...Object.fromEntries(d.map((x) => [x.id, x.image])) })); } }
     if (people.length) { const { data: d } = await db.from("profiles").select("id,avatar").in("id", people); if (d) { d.forEach((x) => have.current.faces.add(x.id)); setFaces((o) => ({ ...o, ...Object.fromEntries(d.map((x) => [x.id, x.avatar])) })); } }
-  }, [by, tag, following, savedOnly, songs, videos, kind, limit, pinKey, one]);
+  }, [by, tag, following, savedOnly, songs, videos, kind, limit, pinKey, one, forYou]);
   useEffect(() => {
     load();
     const t = setInterval(() => { if (!document.hidden) load(); }, 40000);
@@ -124,7 +133,7 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
   };
   return (
     <section className="space-y-4">
-      {compose && !swipe && !savedOnly && <form ref={form} onSubmit={share} className="rounded-3xl border border-white/[.07] bg-[#15111e] p-4 focus-within:border-purple/60">
+      {compose && !swipe && !savedOnly && <form ref={form} onSubmit={share} className="rounded-[24px] border border-white/[.07] bg-[#15111e] p-4 focus-within:border-purple/60">
         <div className="mb-3 flex gap-2 overflow-x-auto pb-1">{KINDS.map(([k, l]) => <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)} className={`shrink-0 rounded-full px-3 py-1 text-xs ${type === k ? "bg-purple font-semibold" : "bg-line"}`}>{l}</button>)}</div>
         {parent && <p className="mb-2 flex items-center gap-2 rounded-lg bg-purple/20 px-3 py-2">Building on {parent.profiles?.name}’s idea<button type="button" className="ml-auto underline" onClick={() => setParent(null)}>Cancel</button></p>}
         <textarea aria-label="New post" rows={2} maxLength={1000} placeholder={hint || "Share something with everyone… add #hashtags"} value={text} onChange={(e) => setText(e.target.value)} className="w-full resize-none bg-transparent text-base [outline:none!important]" />
@@ -142,7 +151,7 @@ export default function LiveFeed({ tag = "", by = "", following = false, swipe =
       <Bones note={!rows.length && !fed ? "Loading…" : note} tall className="text-purple" />
       <div className={swipe ? "h-[calc(100dvh-11rem)] snap-y snap-mandatory space-y-3 overflow-y-auto rounded-2xl" : "space-y-4"}>
         {rows.map((p) => { const liked = p.likes.some((l) => l.author === me), who = p.profiles?.name ?? "Member", pic = images[p.id], label = KINDS.find((k) => k[0] === p.kind && k[0] !== "post")?.[1], to = `/user?id=${p.author}`, crew = (p.people ?? []).filter((x) => x.kind === "together" && x.ok), withs = (p.people ?? []).filter((x) => x.kind === "tag"), ask = (p.people ?? []).find((x) => x.kind === "together" && !x.ok && x.person === me), waiting = p.author === me ? (p.people ?? []).filter((x) => x.kind === "together" && !x.ok) : [], inIt = (p.people ?? []).some((x) => x.person === me && x.ok); return (
-          <article key={p.id} className={`overflow-hidden rounded-3xl border border-white/[.07] bg-[#15111e] ${swipe ? "flex h-full snap-start flex-col" : ""}`}>
+          <article key={p.id} className={`overflow-hidden rounded-[24px] border border-white/[.07] bg-[#15111e] ${swipe ? "flex h-full snap-start flex-col" : ""}`}>
             <header className="relative flex items-center gap-3 p-4"><Link href={to} aria-label={`${who}’s profile`}><Avatar src={faces[p.author] || undefined} name={who} className="h-12 w-12" halo={p.profiles?.halo} /></Link>
               <div className="mr-auto min-w-0"><p className="flex flex-wrap items-center gap-1 font-semibold"><Link href={to} className="truncate hover:underline">{who}</Link>{crew.map((x, i) => <span key={x.person} className="flex min-w-0 gap-1"><span className="font-normal text-slate-400">{i === crew.length - 1 ? "and" : ","}</span><Link href={`/user?id=${x.person}`} className="truncate hover:underline">{x.profiles?.name}</Link></span>)}<Badges list={p.profiles?.badges ?? []} role={p.profiles?.role} official={p.profiles?.official} plus={p.profiles?.plus} /></p><p className="truncate text-xs text-slate-400"><time dateTime={p.created_at} title={new Date(p.created_at).toLocaleString()}>{ago(p.created_at)}</time>{!!p.profiles?.tags?.length && ` · ${p.profiles.tags.join(" · ")}`}</p></div>
               <button aria-label="Post options" aria-expanded={menu === p.id} className="p-2" onClick={() => setMenu(menu === p.id ? "" : p.id)}><MoreHorizontal /></button>

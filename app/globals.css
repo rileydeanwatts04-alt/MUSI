@@ -5,7 +5,7 @@ body{@apply bg-bg text-slate-200 text-sm antialiased;color-scheme:dark}
 input[type=range]{accent-color:#A855F7}
 button,a,label{transition:filter .15s,transform .15s,border-color .15s}button:hover:not(:disabled){filter:brightness(1.15)}button:active:not(:disabled){transform:scale(.97)}:focus-visible{outline:2px solid #A855F7;outline-offset:2px}::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2d3044;border-radius:8px}
 .cosmos{background:radial-gradient(900px 500px at 85% -10%,rgb(var(--accent)/.16),transparent 70%),#0b0911}
-.glass{border:1px solid #ffffff12;border-radius:22px;background:#171320f2}
+.glass{border:1px solid #ffffff12;border-radius:24px;background:#171320f2}
 @layer components{.chip{display:flex;align-items:center;gap:6px;border-radius:999px;background:#2b2440;padding:6px 14px}}
 .drag{-webkit-app-region:drag}.drag a,.drag button{-webkit-app-region:no-drag}
 :root{--accent:168 85 247}input[type=range]{accent-color:rgb(var(--accent))}
@@ -54,8 +54,6 @@ input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea{m
 .pl-hero{background:radial-gradient(70% 120% at 90% 0,#c026d3aa,transparent 60%),linear-gradient(130deg,#5b21b6,#2e1065 60%,#160c2b);background-size:140% 140%;animation:pl-drift 12s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){.plus-badge,.t-aurora,.t-stardust,.t-stage,.fr-spin:before,.fr-spin:after,.look-aurora,.bell-bounce,.note-bounce,.stk,.stk:hover,.pl-hero{animation:none!important}}
 
-/* Phones: stops the screen zooming in when you tap a box to type */
-@media(pointer:coarse){input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 
 .print-sheet{display:none}@media print{html,body{height:auto!important;overflow:visible!important;background:#fff!important}body:has(>.print-sheet)>:not(.print-sheet){display:none!important}.print-sheet{display:block!important;border-radius:0!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
@@ -102,3 +100,11 @@ a.glass{transition:transform .2s,border-color .2s}@media(hover:hover){a.glass:ho
 @media(prefers-reduced-motion:reduce){#content>main,.sheet,.bone{animation:none}}
 /* iPhones zoom in on any box with small writing, so none have it. */
 @media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:max(16px,1em)!important}.overflow-x-auto{scrollbar-width:none}.overflow-x-auto::-webkit-scrollbar{display:none}}
+
+/* Finishing touches. Same look, tidier details. */
+#content{display:flex;flex-direction:column}#content>*{flex:none;width:100%}#content>footer{margin-top:auto}
+button.bg-purple,a.bg-purple,label.bg-purple,.\!bg-purple{background-color:color-mix(in srgb,rgb(var(--accent)) 88%,#000)!important}.bg-red-600,.\!bg-red-600{background-color:#c81e1e!important}
+.chip{white-space:nowrap}
+::placeholder{color:#a39bb5;opacity:1}:is(input,select,textarea).bg-line{border:1px solid #ffffff14}:is(input,select,textarea).bg-line:focus{border-color:rgb(var(--accent));outline:none}
+select{appearance:none!important;padding-right:2.2rem!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23cbd5e1' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right .8rem center!important}
+button[aria-pressed] svg{transition:transform .22s cubic-bezier(.3,1.8,.5,1)}button[aria-pressed]:active svg{transform:scale(.72)}@media(prefers-reduced-motion:reduce){button[aria-pressed] svg{transition:none}}
