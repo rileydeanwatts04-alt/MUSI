@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "9.0", title: "Musi makes noise", changes: ["On phones, Musi now plays little sounds when you tap, like, post and get alerts", "Pick from five styles in Settings, or turn them off", "Admins: all your tools are now in Settings, one at a time, and fit any screen"] },
   { version: "8.9", title: "Support replies", changes: ["Admins: the support inbox is back to how it was, with Open in Gmail"] },
   { version: "8.8", title: "Tidier profiles", changes: ["Names on profiles have their own line, so they don’t get squashed or split up"] },
   { version: "8.7", title: "Stories", changes: ["Add a photo, video or a few words to your story. It’s gone after 24 hours", "Play one of your own songs on it, and choose who can see it", "See who’s watched, and reply to other people’s stories"] },

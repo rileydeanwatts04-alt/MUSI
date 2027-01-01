@@ -40,9 +40,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!db || !user) return;
     db.from("app_config").select("value").eq("key", "announcement").maybeSingle().then(({ data }) => setAnnouncement(data?.value ?? ""));
-    const check = () => { if (!document.hidden) db!.from("notifications").select("*", { count: "exact", head: true }).eq("read", false).then(({ count }) => setUnread(count ?? 0)); };
-    const clear = () => setUnread(0);
-    const mail = () => { if (!document.hidden) db!.rpc("dm_unread").then(({ data }) => setDms(Number(data) || 0)); };
+    const had = { n: -1, d: -1 };
+    const check = () => { if (!document.hidden) db!.from("notifications").select("*", { count: "exact", head: true }).eq("read", false).then(({ count }) => { const n = count ?? 0; if (had.n >= 0 && n > had.n) dispatchEvent(new Event("musi-ding")); had.n = n; setUnread(n); }); };
+    const clear = () => { had.n = 0; setUnread(0); };
+    const mail = () => { if (!document.hidden) db!.rpc("dm_unread").then(({ data }) => { const n = Number(data) || 0; if (had.d >= 0 && n > had.d && !/messages/.test(location.pathname)) dispatchEvent(new Event("musi-ding")); had.d = n; setDms(n); }); };
     check(); mail(); const t = setInterval(check, 60000), m = setInterval(mail, 20000); addEventListener("musi-read", clear); addEventListener("musi-dm", mail);
     return () => { clearInterval(t); clearInterval(m); removeEventListener("musi-read", clear); removeEventListener("musi-dm", mail); };
   }, [user]);

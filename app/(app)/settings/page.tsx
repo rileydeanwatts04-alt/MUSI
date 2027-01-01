@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 import { MailSwitch } from "@/components/Back";
+import { SoundSettings } from "@/components/Sfx";
 import ChangePassword from "@/components/ChangePassword";
 import { Blocked, DeleteAccount } from "@/components/Safety";
 import Link from "next/link";
+import AdminTools from "@/components/AdminTools";
 import { Accessibility } from "lucide-react";
 import { LOOKS, lookOf } from "@/lib/looks";
 import { useStudio, type Prefs } from "@/lib/store";
@@ -31,17 +33,18 @@ export default function Settings() {
     } catch { setNote("That isn’t a Musi backup file."); }
   };
   return (
-    <main className="mx-auto max-w-2xl space-y-4 p-6">
+    <main className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
       <h1 className="text-3xl font-bold">Settings</h1>
-      <p aria-live="polite" className="text-teal">{note}</p>
+      <p aria-live="polite" className="text-teal empty:hidden">{note}</p>
+      <AdminTools />
       <section className={card}><h2 className="font-semibold">Appearance</h2>
         <div className="flex flex-wrap gap-2">{colors.map(([n, v]) => <button key={n} aria-pressed={s.prefs.accent === v} onClick={() => pref({ accent: v })} className={`chip ${s.prefs.accent === v ? "ring-2 ring-white" : ""}`}><span className="h-4 w-4 rounded-full" style={{ background: `rgb(${v})` }} />{n}</button>)}</div>
         <p>Background</p><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{LOOKS.map((l) => { const on = lookOf(s.prefs.bg).name === l.name; return <button key={l.name} aria-pressed={on} onClick={() => pref({ bg: l.bg })} className={`flex h-16 items-end rounded-2xl border p-2 text-left text-xs font-semibold ${on ? "border-white ring-2 ring-white" : "border-white/20"}`} style={{ background: l.bg || "radial-gradient(circle at 80% 0,rgb(var(--accent)/.6),transparent 70%),#0b0911" }}>{l.name}</button>; })}</div></section>
       <Link href="/accessibility" className="glass flex items-center gap-4 p-4 hover:border-purple"><Accessibility size={30} className="shrink-0 text-purple" /><span><b className="block text-lg">Accessibility</b><span className="text-slate-300">Dyslexia font, bigger text, read aloud, high contrast and more</span></span></Link>
+      <SoundSettings />
       <section className={card}><h2 className="font-semibold">Emails</h2><MailSwitch /></section>
       <section className={card}><h2 className="font-semibold">Account and data</h2>
         <Link href="/profile" className="chip w-fit">Edit profile, photo and pronouns</Link>
-        <Link href="/admin" className="chip w-fit">Admin panel</Link>
         <Link href="/update" className="chip w-fit">Check for updates</Link>
         <Link href="/terms" className="chip w-fit">Terms of Service</Link>
         <Link href="/privacy" className="chip w-fit">Privacy policy</Link>
