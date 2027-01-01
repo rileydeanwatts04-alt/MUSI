@@ -1,4 +1,5 @@
 "use client";
+import Bones from "@/components/Bones";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -17,7 +18,7 @@ function Lives() {
   if (hosting) return <Host busk={busk} onClose={() => setHosting(false)} />;
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6"><div className="flex flex-wrap items-center gap-3"><div className="mr-auto"><h1 className="text-3xl font-bold">Live</h1><p className="text-slate-300">Play, write or just hang out with whoever’s watching.</p></div><button className="flex items-center gap-2 rounded-full bg-red-600 px-6 py-3 font-semibold" onClick={() => setHosting(true)}><Radio size={18} />Go live</button></div>
-      <p role="status" className="text-slate-400 empty:hidden">{note}</p>
+      <Bones note={note} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map((l) => <Link key={l.id} href={`/live?id=${l.id}`} className="glass flex flex-col gap-4 p-5 hover:border-purple"><div className="flex items-center gap-3"><Avatar src={l.profiles?.avatar || undefined} name={l.profiles?.name ?? "Member"} className="h-12 w-12" /><b className="min-w-0 truncate">{l.profiles?.name}</b><b className="ml-auto rounded-full bg-red-600 px-3 py-1 text-xs">LIVE</b></div><p className="break-words text-lg font-semibold">{l.title}</p></Link>)}</div>
       {!list.length && !note && <div className="glass space-y-3 p-8 text-center"><img src="/mascot/sing.svg" alt="" className="mx-auto h-32" /><p className="text-lg">No one’s live right now. Be the first tonight!</p></div>}</main>
   );

@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "9.5", title: "A fresh look", changes: ["A Create button for posts, stories, lives, singing, gigs and collabs", "Cleaner Home, posts and gig cards, and smoother pages", "A new welcome screen, and signing up takes one step", "Pull down to refresh on phones", "Uses less battery and data", "Buttons are easier to press on phones, and the mascot moves out of your way", "Musi tells you when you’re offline"] },
   { version: "9.4", title: "Opening sound", changes: ["The opening animation has its sound on phones. Tap to start and they play together"] },
   { version: "9.3", title: "Camera fix", changes: ["Fixed iPhones refusing the camera and microphone", "The Mac app now asks for your camera and microphone properly"] },
   { version: "9.2", title: "Camera and microphone", changes: ["Turn on your camera and microphone in Settings, and check they work", "If your phone blocks them, Musi now shows you how to fix it", "Opened Musi inside Instagram or TikTok? One tap moves it to your normal browser"] },

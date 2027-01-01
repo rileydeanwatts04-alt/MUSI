@@ -31,7 +31,9 @@ export default function Calls() {
   // Listens for calls while there isn't one.
   useEffect(() => {
     if (call) return; let stop = false; const look = async () => { try { const x = await rpc<{ id: string; camera: boolean; who: string; name: string; avatar: string } | null>("call_mine", {}); if (!stop && x && x.id !== seen.current && !now.current && !mine.current) { setOver(""); setCam(x.camera); setCall({ id: x.id, other: { id: x.who, name: x.name, avatar: x.avatar }, camera: x.camera, way: "in", on: false }); } } catch {} };
-    look(); const t = setInterval(look, 4000); return () => { stop = true; clearInterval(t); };
+    // Checks often while someone's using Musi, and less when they're not, to save battery. A call rings for 40 seconds, so none are missed.
+    let t = 0, at = 0; const go = async () => { clearTimeout(t); at = Date.now(); await look(); if (!stop) { clearTimeout(t); t = window.setTimeout(go, document.hidden ? 15000 : document.hasFocus() ? 6000 : 10000); } }, back = () => { if (!document.hidden && Date.now() - at > 2000) go(); };
+    go(); addEventListener("focus", back); document.addEventListener("visibilitychange", back); return () => { stop = true; clearTimeout(t); removeEventListener("focus", back); document.removeEventListener("visibilitychange", back); };
   }, [call]);
   const id = call?.id;
   useEffect(() => { if (id) rpc<{ relay: boolean }>("live_safety", {}).then((s) => setRelay(s.relay)).catch(() => {}); }, [id]);
