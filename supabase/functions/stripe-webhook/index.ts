@@ -17,6 +17,8 @@ export async function handle(req: Request): Promise<Response> {
     const event = JSON.parse(raw), o = event.data.object as Any;
     // A donation, not a membership.
     if (o.metadata?.musi === "donation") { if (event.type.startsWith("checkout.session.") && o.payment_status === "paid" && o.currency === "gbp") await rest("POST", "rpc/donation_paid", { sid: o.id, got: o.amount_total, live_: o.livemode }); return new Response("ok"); }
+    // Merch. The merch function sends it to the printer a few minutes later.
+    if (o.metadata?.musi === "merch") { if (event.type.startsWith("checkout.session.") && o.payment_status === "paid" && o.currency === "gbp") { const d = o.shipping_details ?? o.collected_information?.shipping_details; await rest("POST", "rpc/merch_paid", { sid: o.id, got: o.amount_total, live_: o.livemode, name_: d?.name ?? "", address_: d?.address ?? null, email_: o.customer_details?.email ?? "" }); } return new Response("ok"); }
     const sub = event.type.startsWith("customer.subscription.") ? o.id : o.subscription ?? o.parent?.subscription_details?.subscription, id = typeof sub === "string" ? sub : sub?.id;
     if (!id) return new Response("ok");
     await loadKey(); await save(id);
