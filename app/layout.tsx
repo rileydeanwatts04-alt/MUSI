@@ -9,6 +9,7 @@ import "./globals.css";
 import Access from "@/components/Access";
 import Session from "@/components/Session";
 import Sfx from "@/components/Sfx";
+import Allow from "@/components/Allow";
 import Intro from "@/components/Intro";
 import Gate from "@/components/Gate";
 import HomeScreen from "@/components/HomeScreen";
@@ -17,5 +18,5 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 // Puts someone's reading settings on before anything is drawn, so the page never flashes the wrong way first.
 const EARLY = `try{var a=JSON.parse(localStorage.getItem("musi-access")||"{}"),d=document.documentElement;["font","tint"].forEach(function(k){if(k==="font"&&a[k])d.dataset[k]=a[k]});if(a.space)d.dataset.space=a.space;["bold","contrast","still","calm","links","big"].forEach(function(k){if(a[k])d.dataset[k]=""});if(a.size&&a.size!==100){var w=innerWidth,z=w<640?Math.min(a.size,140):w<1100?Math.min(a.size,160):a.size;d.dataset.large="";d.style.fontSize=z+"%";d.style.setProperty("--ts",z/100)}}catch(e){}`;
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className="dark" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: EARLY }} /></head><body><a href="#content" className="skip">Skip to the page</a>{children}<Session /><Sfx /><Gate /><HomeScreen /><Intro /><Access /></body></html>;
+  return <html lang="en" className="dark" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: EARLY }} /></head><body><a href="#content" className="skip">Skip to the page</a>{children}<Session /><Sfx /><Allow /><Gate /><HomeScreen /><Intro /><Access /></body></html>;
 }

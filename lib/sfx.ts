@@ -18,10 +18,7 @@ export const put = (p: Partial<Set>) => { now = { ...get(), ...p }; try { localS
 const mics = new globalThis.Set<MediaStreamTrack>();
 type Session = Navigator & { audioSession?: { type: string } };
 export const session = (type: "ambient" | "auto") => { const s = (navigator as Session).audioSession; if (s && s.type !== type && (type === "ambient" || s.type === "ambient")) s.type = type; };
-export function watchMics() {
-  const d = navigator.mediaDevices as (MediaDevices & { musi?: boolean }) | undefined; if (!d?.getUserMedia || d.musi) return; d.musi = true; const ask = d.getUserMedia.bind(d);
-  d.getUserMedia = async (c) => { session("auto"); const s = await ask(c); s.getAudioTracks().forEach((t) => mics.add(t)); return s; };
-}
+export const track = (s: MediaStream) => s.getAudioTracks().forEach((t) => mics.add(t));
 // Quiet whenever there's something to listen to, or a microphone might be on.
 export const hush = () => document.hidden || Array.from(mics).some((t) => t.readyState === "live") || document.documentElement.dataset.calm !== undefined || /^\/(studio|live|sing|play|scan)(\/|$)/.test(location.pathname.replace(/^\/MUSI\/app/, "")) || !!document.querySelector("[data-playing],[data-call]") || Array.from(document.querySelectorAll<HTMLMediaElement>("audio,video")).some((m) => !m.paused && !(m.muted && !m.srcObject));
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12), TUNE = [72, 74, 76, 79, 81, 84, 81, 79, 76, 74];

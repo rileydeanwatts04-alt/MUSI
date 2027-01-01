@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Dices, Play, RotateCcw, Volume2 } from "lucide-react";
-import { get, GROUPS, PACKS, plain, put, session, sfx, touch, watchMics, type Group, type Kind, type Pack, type Set } from "@/lib/sfx";
+import { get, GROUPS, PACKS, plain, put, session, sfx, touch, type Group, type Kind, type Pack, type Set } from "@/lib/sfx";
 const words = (e: Element) => `${e.getAttribute("aria-label") ?? ""} ${e.textContent ?? ""}`.trim().slice(0, 60);
 // Works out what was pressed. Anything can choose its own sound with data-sfx, or data-sfx="" for none.
 function which(el: Element): Kind | "" {
@@ -12,7 +12,7 @@ function which(el: Element): Kind | "" {
 const GOOD = /^(posted|sent|saved|done|copied|added|shared|thank|it’s in|order in|sealed|announced|connected|pinned|your part|your donation|welcome|got it|yes!|backup restored|gig listed|waved|on sale|all three)/i, BAD = /(didn’t|couldn’t|can’t|wrong|try again|not this time|isn’t|expired|too (big|large|long|short|many)|^choose|^pick a|^it was )/i, WIN = /(it’s a duet|bingo|10\/10|winner|world champion|🎉|you’ve both waved)/i;
 export default function Sfx() {
   useEffect(() => {
-    watchMics(); let said = "", at = 0;
+    let said = "", at = 0;
     const press = (e: MouseEvent) => { const t = e.target as Element | null, el = t?.closest?.("button,a,[role=button],[role=switch],summary,select,input[type=checkbox],input[type=radio],label"); if (!el || (el as HTMLButtonElement).disabled || !e.isTrusted) return; if (el.tagName === "LABEL") { if (!el.querySelector("input[type=file]")) return; return sfx("open"); } if (el.closest('[data-sfx=""]')) return; if (el.tagName === "INPUT") return sfx((el as HTMLInputElement).type === "radio" ? "pick" : (el as HTMLInputElement).checked ? "on" : "off"); if (el.tagName === "SELECT" || el.tagName === "SUMMARY") return sfx("pick"); const k = which(el); if (k) sfx(k); };
     const picked = (e: Event) => { const t = e.target as Element; if (t.tagName === "SELECT" && !t.closest("[data-sfx]")) sfx("on"); };
     // Messages that appear on the page say how it went.
