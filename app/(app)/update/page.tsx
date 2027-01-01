@@ -12,7 +12,7 @@ export default function Update() {
       <img src={`/mascot/${state === "latest" ? "yay" : state === "ready" ? "cheer" : "think"}.svg`} alt="" className="mascot mx-auto h-36" />
       <h1 className="text-3xl font-bold">{{ checking: "Checking for updates…", offline: "You’re offline", ready: `Musi ${next} is ready`, latest: "Musi is up to date" }[state]}</h1>
       <p className="text-slate-300">You’re using version {PATCHES[0].version}.</p>
-      {state === "ready" ? <button onClick={install} className="rounded-full bg-purple px-8 py-3 text-base font-semibold">Update now</button> : <button disabled={state === "checking"} onClick={check} className="chip mx-auto !px-6 !py-2">Check again</button>}
+      {state === "ready" ? <button onClick={install} className="rounded-lg bg-purple px-8 py-3 text-base font-semibold">Update now</button> : <button disabled={state === "checking"} onClick={check} className="chip mx-auto !px-6 !py-2">Check again</button>}
       <section className="glass p-4 text-left"><h2 className="mb-2 font-semibold">What’s in {PATCHES[0].version}</h2><ul className="list-disc space-y-1 pl-5 text-slate-300">{PATCHES[0].changes.map((c) => <li key={c}>{c}</li>)}</ul></section>
     </main>
   );

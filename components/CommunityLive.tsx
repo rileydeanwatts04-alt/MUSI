@@ -8,7 +8,7 @@ import Badges from "./Badges";
 import LiveFeed, { KINDS } from "./LiveFeed";
 import { db } from "@/lib/supabase";
 
-const box = "rounded-[24px] border border-white/[.07] bg-[#15111e] p-4";
+const box = "rounded-3xl border border-white/[.07] bg-[#130c20] p-4";
 export default function CommunityLive({ tag, post, clear }: { post: string; tag: string; clear: () => void }) {
   const [members, setMembers] = useState<{ id: string; name: string; role: string; official: boolean; plus: string; avatar: string; tags: string[]; badges: string[] }[]>([]), [tags, setTags] = useState<[string, number][]>([]);
   const [view, setView] = useState("For you"), [kind, setKind] = useState("");
@@ -36,8 +36,8 @@ export default function CommunityLive({ tag, post, clear }: { post: string; tag:
             </Link>
           ))}
         </div>}
-        <div className="flex gap-2 overflow-x-auto">{["For you", "Following", "Videos", "Swipe", "Saved"].map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={`shrink-0 rounded-full px-5 py-2 font-semibold ${view === v ? "bg-purple text-white" : "bg-line"}`}>{v}</button>)}</div>
-        <div className="flex gap-2 overflow-x-auto text-xs">{[["", "Everything"], ...KINDS.slice(1)].map(([k, l]) => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)} className={`shrink-0 rounded-full border px-3 py-1 ${kind === k ? "border-purple text-purple" : "border-line text-slate-400"}`}>{l}</button>)}</div>
+        <div className="flex gap-2 overflow-x-auto">{["For you", "Following", "Videos", "Swipe", "Saved"].map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={`shrink-0 rounded-lg px-5 py-2 font-semibold ${view === v ? "bg-purple text-white" : "bg-line"}`}>{v}</button>)}</div>
+        <div className="flex gap-2 overflow-x-auto text-xs">{[["", "Everything"], ...KINDS.slice(1)].map(([k, l]) => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)} className={`shrink-0 rounded-lg border px-3 py-1 ${kind === k ? "border-purple text-purple" : "border-line text-slate-400"}`}>{l}</button>)}</div>
         {active && <p className="text-lg">{active.startsWith("#") ? active : `#${active}`} <button className="chip inline-flex" onClick={() => { setPicked(""); clear(); }}>Show all</button></p>}
         <LiveFeed key={view} forYou={view === "For you"} tag={active.replace("#", "")} kind={kind} following={view === "Following"} videos={view === "Videos"} swipe={view === "Swipe"} savedOnly={view === "Saved"} />
       </section>

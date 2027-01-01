@@ -12,6 +12,6 @@ export function useCall<T>(name: string, args: Record<string, unknown> = {}) {
 }
 export const songName = (s: Song) => (s.body && !/^🎵$/.test(s.body) ? s.body.split("\n")[0] : s.by ? `Song by ${s.by.name}` : "Mystery song");
 export const field = "mt-1 w-full rounded-xl bg-line px-4 py-2.5 font-normal";
-export const main = "rounded-full bg-purple px-6 py-2.5 font-semibold disabled:opacity-40";
+export const main = "rounded-lg bg-purple px-6 py-2.5 font-semibold disabled:opacity-40";
 export const when = (d: string) => new Date(d).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 export const songLength = (src: string) => new Promise<number>((ok) => { const a = new Audio(); a.preload = "metadata"; const done = (n: number) => { clearTimeout(t); ok(n); }, t = setTimeout(() => done(0), 12000); a.onloadedmetadata = () => { if (a.duration === Infinity) { a.currentTime = 1e7; a.ontimeupdate = () => done(Number.isFinite(a.duration) ? Math.round(a.duration) : 0); } else done(Math.round(a.duration) || 0); }; a.onerror = () => done(0); a.src = src; });

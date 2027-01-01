@@ -28,7 +28,7 @@ export default function Intro() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (step !== "go") return; const still = isStill(), a = setTimeout(() => setLeaving(true), still ? 1000 : LENGTH - 700), b = setTimeout(done, still ? 1700 : LENGTH); return () => { clearTimeout(a); clearTimeout(b); }; }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!on) return null;
-  if (step !== "go") return <div role="dialog" aria-label="Musi intro" data-sfx="" className="intro cursor-pointer" onClick={touch}><div className={`absolute inset-0 flex flex-col items-center justify-center gap-10 ${step ? "" : "invisible"}`}><img src="/wordmark.png" alt="Musi" className="w-52" /><button autoFocus className="animate-pulse rounded-full bg-purple px-10 py-4 text-lg font-bold">Tap to start</button></div></div>;
+  if (step !== "go") return <div role="dialog" aria-label="Musi intro" data-sfx="" className="intro cursor-pointer" onClick={touch}><div className={`absolute inset-0 flex flex-col items-center justify-center gap-10 ${step ? "" : "invisible"}`}><img src="/wordmark.png" alt="Musi" className="w-52" /><button autoFocus className="animate-pulse rounded-lg bg-purple px-10 py-4 text-lg font-bold">Tap to start</button></div></div>;
   return (
     <div role="dialog" aria-label="Musi intro" data-sfx="" className={`intro ${leaving ? "leaving" : ""}`}>
       <div className="intro-glow" />

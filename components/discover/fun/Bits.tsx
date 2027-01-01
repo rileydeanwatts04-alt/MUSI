@@ -4,8 +4,8 @@ import { Pause, Play, SkipForward } from "lucide-react";
 import { Video, type Screen } from "@/components/sing/Bits";
 import { type Hit } from "@/lib/hits";
 import { pic } from "@/lib/fun";
-export const Box = ({ title, about, colour = "#5b21b6", children }: { title: string; about?: string; colour?: string; children: React.ReactNode }) => <section className="min-w-0 space-y-4 rounded-[24px] p-5 text-white sm:p-7" style={{ background: `radial-gradient(90% 120% at 100% 0,${colour},transparent 70%),linear-gradient(150deg,${colour}99,#150f22 75%)` }}><div><h2 className="text-2xl font-extrabold">{title}</h2>{about && <p className="text-white/85">{about}</p>}</div>{children}</section>;
-export const big = "rounded-full bg-white px-6 py-3 font-bold text-[#2e1065] disabled:opacity-50", soft = "rounded-full bg-black/40 px-5 py-3 font-semibold hover:bg-black/60";
+export const Box = ({ title, about, colour = "#5b21b6", children }: { title: string; about?: string; colour?: string; children: React.ReactNode }) => <section className="min-w-0 space-y-4 rounded-2xl bg-[#130c20] p-5 text-white sm:p-7"><div><h2 className="text-2xl font-extrabold">{title}</h2>{about && <p className="text-white/85">{about}</p>}</div>{children}</section>;
+export const big = "rounded-lg bg-white px-6 py-3 font-bold text-[#2e1065] disabled:opacity-50", soft = "rounded-lg bg-black/40 px-5 py-3 font-semibold hover:bg-black/60";
 // Plays a short list in YouTube's own player, one after another. Give it a new `n` to start again.
 export function Player({ list, n = 0, onNow }: { list: Hit[]; n?: number; onNow?: (h: Hit) => void }) {
   const v = useRef<Screen>(null), [i, setI] = useState(0), [on, setOn] = useState(false), miss = useRef(0), now = useRef(onNow), h = list[i % list.length], key = list.map((x) => x.video).join() + n; now.current = onNow;

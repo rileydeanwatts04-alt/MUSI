@@ -32,11 +32,11 @@ export default function Ideas() {
   const shown = list.filter((i) => ["approved", "building", "done"].includes(i.status) || i.author === me).sort((a, b) => Number(a.status === "done") - Number(b.status === "done") || b.idea_votes.length - a.idea_votes.length);
   return (
     <main className="mx-auto max-w-2xl space-y-5 p-4 sm:p-6">
-      <div className="flex items-center gap-4"><img src="/mascot/think.svg" alt="" className="h-20" /><div><h1 className="text-3xl font-bold">Ideas for Musi</h1><p className="text-slate-300">Tell us what to build next, and vote for the ideas you want most.</p></div></div>
+      <div className="flex items-center gap-4"><div><h1 className="text-3xl font-bold">Ideas for Musi</h1><p className="text-slate-300">Tell us what to build next, and vote for the ideas you want most.</p></div></div>
       <form onSubmit={send} className="glass space-y-3 p-5">
         <input required minLength={3} maxLength={80} aria-label="Your idea" placeholder="Your idea in a few words" value={title} onChange={(e) => setTitle(e.target.value)} className={field} />
         <textarea rows={3} maxLength={1000} aria-label="More details" placeholder="How would it work? Who is it for?" value={details} onChange={(e) => setDetails(e.target.value)} className={field} />
-        <button disabled={busy} className="rounded-full bg-purple px-6 py-2 font-semibold">{busy ? "Sending…" : "Send idea"}</button></form>
+        <button disabled={busy} className="rounded-lg bg-purple px-6 py-2 font-semibold">{busy ? "Sending…" : "Send idea"}</button></form>
       <p aria-live="polite" className="text-purple empty:hidden">{note}</p>
       {shown.map((i) => { const on = i.idea_votes.some((v) => v.voter === me), open = ["approved", "building"].includes(i.status); return (
         <article key={i.id} className="glass flex items-start gap-4 p-5">

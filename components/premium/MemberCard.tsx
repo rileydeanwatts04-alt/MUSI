@@ -1,0 +1,18 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useStudio } from "@/lib/store";
+import { db } from "@/lib/supabase";
+import { isStill } from "@/lib/access";
+import Crown from "@/components/sig/Crown";
+import { notesOf } from "@/components/sig/Score";
+const LOOK: Record<string, { bg: string; line: string; ink: string; name: string }> = { plus: { bg: "linear-gradient(135deg,#7a2bff,#2a0a66)", line: "#b58cff66", ink: "#ffffff", name: "musi+" }, artist: { bg: "linear-gradient(135deg,#b026d9,#3b0e86)", line: "#ffb8f566", ink: "#ffe3fb", name: "musi+ Artist" }, ultra: { bg: "linear-gradient(135deg,#2a1152,#07040e 60%,#3b1380)", line: "#a46bff55", ink: "#d9bcff", name: "musi ULTRA" } };
+// A membership card with the member's own line of music on it. It leans towards the pointer, unless movement is turned off.
+export default function MemberCard({ tier, sample = false }: { tier: string; sample?: boolean }) {
+  const k = LOOK[tier] ?? LOOK.plus, me = useStudio((s) => s.me), [info, setInfo] = useState({ id: "musi", since: "", founding: 0 }), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (sample) return; db!.auth.getSession().then(({ data }) => { const u = data.session?.user; if (!u) return; setInfo((x) => ({ ...x, id: u.id })); db!.from("profiles").select("created_at").eq("id", u.id).maybeSingle().then(({ data: d }) => d && setInfo((x) => ({ ...x, since: new Date(d.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) }))); db!.rpc("profile_extras", { who: u.id }).then(({ data: d }) => setInfo((x) => ({ ...x, founding: (d as { founding?: number } | null)?.founding ?? 0 }))); }); }, [sample]);
+  const lean = (e: React.PointerEvent) => { const b = box.current; if (!b || isStill() || e.pointerType === "touch") return; const r = b.getBoundingClientRect(); b.style.transform = `perspective(900px) rotateY(${((e.clientX - r.left) / r.width - 0.5) * 11}deg) rotateX(${(0.5 - (e.clientY - r.top) / r.height) * 9}deg)`; };
+  const notes = notesOf(info.id, 9), g = 20;
+  return <div onPointerMove={lean} onPointerLeave={() => { if (box.current) box.current.style.transform = ""; }} className="w-full max-w-md"><div ref={box} className="relative flex aspect-[1.586] flex-col justify-between overflow-hidden rounded-2xl p-5 transition-transform duration-200 ease-out sm:p-7" style={{ background: k.bg, color: "#fff", boxShadow: `inset 0 0 0 1px ${k.line}` }}>
+    <svg aria-hidden viewBox="0 0 400 252" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">{[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M0 ${86 + i * g}H400`} stroke={k.line} strokeWidth="1.3" />)}{notes.map((n, i) => { const x = 18 + n.x * 364, y = 86 + g * 4 - (n.y * g) / 2, up = n.y < 5; return <g key={i} fill={k.ink} stroke={k.ink}><path d={`M${x + (up ? 8 : -8)} ${y}v${up ? -52 : 52}`} strokeWidth="2.4" strokeLinecap="round" /><ellipse cx={x} cy={y} rx="9.4" ry="6.6" transform={`rotate(-22 ${x} ${y})`} stroke="none" /></g>; })}</svg>
+    <p className="relative flex items-center justify-between text-2xl font-bold sm:text-3xl">{k.name}{tier === "ultra" && <Crown className="h-11 w-14" />}</p><p className="relative flex items-end justify-between gap-4"><span className="min-w-0"><b className="block truncate text-lg">{sample ? "Your name here" : me.name || "You"}</b>{info.since && <span className="block text-sm">On Musi since {info.since}</span>}</span>{!!info.founding && <span className="shrink-0 text-right text-sm font-semibold">Founding member<b className="disp block !text-2xl">{info.founding}</b></span>}</p></div></div>;
+}

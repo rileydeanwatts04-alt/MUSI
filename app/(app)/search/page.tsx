@@ -6,7 +6,7 @@ import Avatar from "@/components/Avatar";
 import { db } from "@/lib/supabase";
 
 type Found = { people: { id: string; name: string; avatar: string; tags: string[] }[]; posts: { id: string; author: string; body: string; profiles: { name: string } | null }[]; gigs: { id: string; title: string; venue: string; town: string; starts_at: string }[] };
-const card = "rounded-[24px] border border-white/[.07] bg-[#15111e] p-4 space-y-3";
+const card = "rounded-3xl border border-white/[.07] bg-[#130c20] p-4 space-y-3";
 function Results() {
   const q = (useSearchParams().get("q") ?? "").trim(), [found, setFound] = useState<Found | null>(null), [error, setError] = useState("");
   useEffect(() => {

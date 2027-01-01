@@ -15,6 +15,6 @@ export default function Reason({ item, onClose }: { item: Case; onClose: (done: 
       {(item.kind === "ban" || item.kind === "remove") && <div className="flex flex-wrap gap-2">{WHY.map((w) => <button key={w} type="button" aria-pressed={why === w} onClick={() => setWhy(w)} className={`chip ${why === w ? "!bg-purple" : ""}`}>{w}</button>)}</div>}
       <label className="block">Reason<textarea required minLength={3} maxLength={300} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="They’ll see this" className="mt-1 w-full rounded-xl bg-line px-4 py-3" /></label>
       <p role="alert" className="text-red-300 empty:hidden">{note}</p>
-      <div className="flex gap-2"><button disabled={busy || why.trim().length < 3} className={`rounded-full px-6 py-2 font-semibold disabled:opacity-40 ${item.kind === "ban" || item.kind === "remove" ? "bg-red-600" : "bg-purple"}`}>{{ remove: "Remove post", restore: "Put it back", ban: "Ban", unban: "Lift ban" }[item.kind]}</button><button type="button" className="chip !px-5" onClick={() => onClose(false)}>Cancel</button></div></form></div>
+      <div className="flex gap-2"><button disabled={busy || why.trim().length < 3} className={`rounded-lg px-6 py-2 font-semibold disabled:opacity-40 ${item.kind === "ban" || item.kind === "remove" ? "bg-red-600" : "bg-purple"}`}>{{ remove: "Remove post", restore: "Put it back", ban: "Ban", unban: "Lift ban" }[item.kind]}</button><button type="button" className="chip !px-5" onClick={() => onClose(false)}>Cancel</button></div></form></div>
   );
 }

@@ -23,17 +23,13 @@ export default function Mascot() {
     try { if (topic === "welcome") localStorage.setItem(`musi-tour-${user}`, "1"); if (topic) localStorage.setItem(`musi-done-${topic}`, "1"); } catch {}
     useTour.setState({ topic: null });
   };
-  // Steps aside while you scroll down on a phone, so it never covers what you're reading or about to press.
-  const [away, setAway] = useState(false);
-  useEffect(() => { const box = document.getElementById("content"); if (!box) return; let last = box.scrollTop; const on = () => { const y = box.scrollTop; if (Math.abs(y - last) < 12) return; setAway(y > last && y > 80); last = y; }; box.addEventListener("scroll", on, { passive: true }); return () => box.removeEventListener("scroll", on); }, []);
+  // Opened from the top bar on a computer, or the menu on a phone.
+  useEffect(() => { const on = () => setHelp((h) => !h); addEventListener("musi-help", on); return () => removeEventListener("musi-help", on); }, []);
   const found = Object.entries(GUIDES).filter(([, g]) => `${g.title} ${g.steps.map((s) => s.text).join(" ")}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <button aria-label="Ask Musi for help" onClick={() => setHelp(!help)} className={`fixed bottom-24 right-4 z-50 h-14 w-14 rounded-full border border-white/10 bg-[#211b2e] p-1 shadow-xl transition-transform duration-300 ${away && !help ? "max-md:translate-x-24" : ""}`}>
-        <img src="/mascot/face.svg" alt="" className="h-full w-full object-contain" /></button>
-      {help && <div role="dialog" aria-label="Musi help" className="glass fixed bottom-44 right-4 z-50 w-72 space-y-2 p-3">
-        <p className="font-semibold">Hey, I’m Musi! Need a hand finding your way around?</p>
-        <input aria-label="Search help" placeholder="Search help" value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-lg bg-line px-3 py-2" />
+      {help && <div role="dialog" aria-label="Musi help" className="fixed inset-x-3 bottom-24 z-[85] space-y-2 rounded-2xl border border-line bg-[#130c20] p-4 shadow-2xl md:inset-x-auto md:bottom-auto md:right-6 md:top-20 md:w-80">
+        <div className="flex items-center gap-3"><img src="/mascot/wave.svg" alt="" className="h-12" /><b className="mr-auto text-lg">Need a hand?</b><button aria-label="Close help" className="p-2" onClick={() => setHelp(false)}>Close</button></div><input autoFocus aria-label="Search help" placeholder="Search help" value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-lg bg-line px-3 py-2" />
         {found.map(([k, g]) => <button key={k} onClick={() => open(k)} className="chip w-full">{g.title}</button>)}
         {!found.length && <p className="text-slate-400">No help topic matches that yet.</p>}
       </div>}
