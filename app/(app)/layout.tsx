@@ -25,8 +25,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter(), spotify = useSpotify((s) => !!s.now); // The mascot steps aside so it never covers the Spotify player, or the Send button in chats on a phone.
   const [announcement, setAnnouncement] = useState(""), [unread, setUnread] = useState(0), [dms, setDms] = useState(0), [menu, setMenu] = useState(false), [q, setQ] = useState("");
   const user = useAuth((s) => s.user), admins = useAuth((s) => s.admins);
-  // Merch stays out of the menu until the shop opens. Only the founder sees it before then.
-  const [merch, setMerch] = useState(false), nav = all.filter(([, l]) => merch || l !== "Merch"); useEffect(() => { if (user && db) db.rpc("merch_get").then(({ data }) => setMerch(!!(data?.open || data?.founder))); }, [user]);
+  // Merch stays out of the menu for everyone until the shop opens. The founder gets to it from Admin.
+  const [merch, setMerch] = useState(false), nav = all.filter(([, l]) => merch || l !== "Merch"); useEffect(() => { if (user && db) db.rpc("merch_get").then(({ data }) => setMerch(!!data?.open)); }, [user]);
   const helper = useAccess((s) => s.mascot);
   const accent = useStudio((s) => s.prefs.accent);
   const look = lookOf(useStudio((s) => s.prefs.bg)), bg = look.bg;

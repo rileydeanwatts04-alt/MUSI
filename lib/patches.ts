@@ -1,6 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
-  { version: "8.4", title: "Tidying up", changes: ["Small fixes"] },
+  { version: "8.5", title: "Tidying up", changes: ["Small fixes"] },
   { version: "8.2", title: "Meet Duet", changes: ["Duet helps you find music friends, bandmates and people to go to gigs with", "If you both tap Connect, you can message each other", "Under-18s and adults are kept apart"] },
   { version: "8.1", title: "Tidying up", changes: ["Getting ready for something new, coming later", "Small fixes"] },
   { version: "8.0", title: "Discover comes alive", changes: ["Every Discover page now has something to do: Hit or Miss, an emoji song quiz, ear training, song stories, mixes and more", "Make a dream festival poster or design your band T-shirt, and save the picture", "See real 2027 festival dates, a music city tour and famous venues", "Tap Surprise me to jump somewhere random"] },
