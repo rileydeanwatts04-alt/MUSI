@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Dices, Play, RotateCcw, Volume2 } from "lucide-react";
-import { get, GROUPS, PACKS, plain, put, session, sfx, touch, type Group, type Kind, type Pack, type Set } from "@/lib/sfx";
+import { get, GROUPS, PACKS, plain, put, sfx, touch, type Group, type Kind, type Pack, type Set } from "@/lib/sfx";
 const words = (e: Element) => `${e.getAttribute("aria-label") ?? ""} ${e.textContent ?? ""}`.trim().slice(0, 60);
 // Works out what was pressed. Anything can choose its own sound with data-sfx, or data-sfx="" for none.
 function which(el: Element): Kind | "" {
@@ -19,9 +19,9 @@ export default function Sfx() {
     const look = new MutationObserver((l) => { let opened = false, shut = false; for (const m of l) { for (const n of Array.from(m.addedNodes)) if (n instanceof Element && (n.matches("[role=dialog]") || n.querySelector(":scope > [role=dialog]"))) opened = true; for (const n of Array.from(m.removedNodes)) if (n instanceof Element && n.matches("[role=dialog]")) shut = true;
       const box = (m.target instanceof Element ? m.target : m.target.parentElement)?.closest("[role=status],[role=alert],[aria-live]") ?? Array.from(m.addedNodes).find((n): n is Element => n instanceof Element && n.matches("[role=status],[role=alert]")); if (!box || box.hasAttribute("data-quiet")) continue; const w = (box.textContent ?? "").trim(); if (!w || w.length > 160 || /…$/.test(w) || (w === said && Date.now() - at < 4000)) continue; const k: Kind | "" = WIN.test(w) ? "win" : BAD.test(w) ? "no" : GOOD.test(w) ? (/^(posted|shared|it’s in|order in)/i.test(w) ? "post" : "yes") : ""; if (!k) continue; said = w; at = Date.now(); setTimeout(() => sfx(k), 120); return; }
       if (opened) setTimeout(() => sfx("open"), 30); else if (shut) setTimeout(() => sfx("close"), 30); });
-    const ding = () => sfx("ding"), story = () => sfx("post"), song = (e: Event) => { const m = e.target as HTMLMediaElement; if (!m.muted) session("auto"); };
-    document.addEventListener("click", press, true); document.addEventListener("change", picked, true); document.addEventListener("play", song, true); look.observe(document.body, { childList: true, subtree: true, characterData: true }); addEventListener("musi-ding", ding); addEventListener("musi-story", story);
-    return () => { document.removeEventListener("click", press, true); document.removeEventListener("change", picked, true); document.removeEventListener("play", song, true); look.disconnect(); removeEventListener("musi-ding", ding); removeEventListener("musi-story", story); };
+    const ding = () => sfx("ding"), story = () => sfx("post");
+    document.addEventListener("click", press, true); document.addEventListener("change", picked, true); look.observe(document.body, { childList: true, subtree: true, characterData: true }); addEventListener("musi-ding", ding); addEventListener("musi-story", story);
+    return () => { document.removeEventListener("click", press, true); document.removeEventListener("change", picked, true); look.disconnect(); removeEventListener("musi-ding", ding); removeEventListener("musi-story", story); };
   }, []);
   return null;
 }

@@ -16,11 +16,12 @@ export const get = (): Set => { if (!now) try { now = { ...START, ...JSON.parse(
 export const put = (p: Partial<Set>) => { now = { ...get(), ...p }; try { localStorage.setItem(KEY, JSON.stringify(now)); } catch { /* private window */ } };
 // Keeps count of open microphones, so calls, voice notes and recordings never pick up a sound.
 const mics = new globalThis.Set<MediaStreamTrack>();
-type Session = Navigator & { audioSession?: { type: string } };
-export const session = (type: "ambient" | "auto") => { const s = (navigator as Session).audioSession; if (s && s.type !== type && (type === "ambient" || s.type === "ambient")) s.type = type; };
+// Counts requests still waiting for an answer too. iPhones refuse the camera if any sound starts while they're asking.
+let asking = 0;
+export async function asks<T>(go: () => Promise<T>): Promise<T> { asking++; try { const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession; if (s && s.type !== "auto") s.type = "auto"; } catch { /* older phones */ } try { if (ac?.state === "running") await Promise.race([ac.suspend(), new Promise((r) => setTimeout(r, 150))]); } catch { /* nothing playing */ } try { return await go(); } finally { asking--; } }
 export const track = (s: MediaStream) => s.getAudioTracks().forEach((t) => mics.add(t));
 // Quiet whenever there's something to listen to, or a microphone might be on.
-export const hush = () => document.hidden || Array.from(mics).some((t) => t.readyState === "live") || document.documentElement.dataset.calm !== undefined || /^\/(studio|live|sing|play|scan)(\/|$)/.test(location.pathname.replace(/^\/MUSI\/app/, "")) || !!document.querySelector("[data-playing],[data-call]") || Array.from(document.querySelectorAll<HTMLMediaElement>("audio,video")).some((m) => !m.paused && !(m.muted && !m.srcObject));
+export const hush = () => asking > 0 || document.hidden || Array.from(mics).some((t) => t.readyState === "live") || document.documentElement.dataset.calm !== undefined || /^\/(studio|live|sing|play|scan)(\/|$)/.test(location.pathname.replace(/^\/MUSI\/app/, "")) || !!document.querySelector("[data-playing],[data-call]") || Array.from(document.querySelectorAll<HTMLMediaElement>("audio,video")).some((m) => !m.paused && !(m.muted && !m.srcObject));
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12), TUNE = [72, 74, 76, 79, 81, 84, 81, 79, 76, 74];
 function note(n: number, at: number, len: number, v: number, pack: Pack, slide = 0) {
   const c = ac!, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), f = hz(n + get().pitch); len *= get().len * (pack === "bells" ? 2.2 : pack === "space" ? 1.8 : 1); o.type = pack === "retro" ? "square" : pack === "synth" ? "sawtooth" : ["bubble", "bells", "marimba", "space"].includes(pack) ? "sine" : "triangle"; if (pack === "synth") v *= 0.6; if (pack === "retro") v *= 0.7;
@@ -47,12 +48,11 @@ function make(k: Kind, p: Pack) {
   [72, 76, 79, 84, 88, 91].forEach((x, i) => n(x, i * 0.075, 0.4, 0.3)); [72, 76, 79, 84].forEach((x) => n(x, 0.5, 0.9, 0.18));
 }
 export function sfx(k: Kind, test = false) {
-  const s = get(), own = s.mix[GROUP[k]], pack = own && own !== "off" ? own : s.pack; if (own === "off" && !test) return; const t = performance.now(), small = k === "tap" || k === "go" || k === "pick" || k === "on" || k === "off"; if (!test && hush()) return session("auto");
+  const s = get(), own = s.mix[GROUP[k]], pack = own && own !== "off" ? own : s.pack; if (own === "off" && !test) return; const t = performance.now(), small = k === "tap" || k === "go" || k === "pick" || k === "on" || k === "off"; if (asking > 0 || Array.from(mics).some((m) => m.readyState === "live") || (!test && hush())) return;
   // One press makes one sound, even if it also opens something.
   if (!test && (small && t - last < 45)) return; last = t; if (s.buzz && touch() && BUZZ[k] && (s.on || test)) try { navigator.vibrate?.(BUZZ[k]!); } catch { /* not on this phone */ } if (!s.on && !test) return;
   try {
     if (!ac) { ac = new AudioContext(); out = ac.createGain(); const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination); const d = ac.createDelay(1), back = ac.createGain(); wet = ac.createGain(); d.delayTime.value = 0.17; back.gain.value = 0.42; out.connect(wet).connect(d).connect(c); d.connect(back).connect(d); }
-    // On iPhone this keeps to the silent switch and doesn't stop music from other apps.
-    if (!hush()) session("ambient"); out!.gain.value = s.vol; wet!.gain.value = s.echo * 0.7; if (ac.state !== "running") ac.resume().then(() => make(k, pack)).catch(() => {}); else make(k, pack);
+    out!.gain.value = s.vol; wet!.gain.value = s.echo * 0.7; if (ac.state !== "running") ac.resume().then(() => make(k, pack)).catch(() => {}); else make(k, pack);
   } catch { /* no sound on this phone */ }
 }

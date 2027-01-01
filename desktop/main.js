@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, Notification, Tray, nativeImage, desktopCapturer, protocol, net, session, shell, dialog } = require("electron");
+const { app, BrowserWindow, Menu, Notification, Tray, nativeImage, systemPreferences, desktopCapturer, protocol, net, session, shell, dialog } = require("electron");
 const path = require("path"), fs = require("fs"), zlib = require("zlib"), crypto = require("crypto");
 const { pathToFileURL } = require("url");
 const API = "https://hhhbawzndqnnigjtlooa.supabase.co", KEY = "sb_publishable_FsCzcqr90f4SuYkeiwg0jg_kKYFv1N4";
@@ -129,7 +129,12 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString());
   });
   const allowed = ["media", "geolocation", "fullscreen", "clipboard-sanitized-write", "display-capture"];
-  session.defaultSession.setPermissionRequestHandler((wc, permission, done) => done(allowed.includes(permission) && wc.getURL().startsWith("musi://app/")));
+  session.defaultSession.setPermissionRequestHandler(async (wc, permission, done, details) => {
+    if (!allowed.includes(permission) || !wc.getURL().startsWith("musi://app/")) return done(false);
+    // A Mac has to be asked for each one before it will share it.
+    if (permission === "media" && process.platform === "darwin") for (const t of details.mediaTypes ?? []) await systemPreferences.askForMediaAccess(t === "video" ? "camera" : "microphone").catch(() => false);
+    done(true);
+  });
   // Screen sharing on a live. Newer Macs show their own picker; everywhere else asks first, then shares the main screen.
   session.defaultSession.setDisplayMediaRequestHandler(async (request, done) => {
     try {

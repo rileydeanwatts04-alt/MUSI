@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, ExternalLink, Mic, X } from "lucide-react";
-import { inside, may, outside, steps, watchAllow, type Stuck } from "@/lib/allow";
+import { apple, inside, may, outside, steps, watchAllow, type Stuck } from "@/lib/allow";
 // Shows up when a phone or computer won't let Musi use the camera or microphone, with the steps to fix it.
 export default function Allow() {
   const [s, setS] = useState<Stuck | null>(null), [note, setNote] = useState(""), [busy, setBusy] = useState(false), box = useRef<HTMLHeadingElement>(null);
@@ -9,10 +9,10 @@ export default function Allow() {
   useEffect(() => { if (s) box.current?.focus(); }, [s]);
   if (!s) return null;
   const what = s.cam && s.mic ? "camera and microphone" : s.cam ? "camera" : "microphone", app = inside();
-  const again = async () => { setBusy(true); setNote(""); try { (await navigator.mediaDevices.getUserMedia({ audio: s.mic, video: s.cam })).getTracks().forEach((t) => t.stop()); setS(null); } catch { setNote("Still blocked. Check each step, then try once more."); } setBusy(false); };
+  const again = async () => { setBusy(true); setNote(""); try { (await navigator.mediaDevices.getUserMedia({ audio: s.mic, video: s.cam })).getTracks().forEach((t) => t.stop()); setS(null); } catch { setNote(apple() ? "Still blocked. Check each step, then press Restart Musi. iPhones only ask again after a restart." : "Still blocked. Check each step, then try once more."); } setBusy(false); };
   return <div role="dialog" aria-modal aria-labelledby="stuck" className="fixed inset-0 z-[330] grid place-items-center overflow-y-auto bg-black/80 p-4" onKeyDown={(e) => e.key === "Escape" && setS(null)}><div className="w-full max-w-md space-y-5 rounded-3xl border border-line bg-[#1a1428] p-6"><div className="flex items-start gap-3"><span className="flex shrink-0 gap-1 pt-1 text-purple">{s.cam && <Camera size={26} />}{s.mic && <Mic size={26} />}</span><h2 ref={box} id="stuck" tabIndex={-1} className="flex-1 text-2xl font-bold [outline:none!important]">{s.why === "busy" ? `Something else is using your ${what}` : s.why === "missing" ? `No ${what} found` : s.why === "inside" ? `${app} blocks your ${what}` : `Let Musi use your ${what}`}</h2><button aria-label="Close" className="p-1 text-slate-400" onClick={() => setS(null)}><X size={22} /></button></div>
     {s.why === "busy" ? <p>Close any other app or call that’s using it, then try again.</p> : s.why === "missing" ? <p>Plug one in, or try on a phone or another computer.</p> : s.why === "inside" ? <><p>You opened Musi inside {app}. Open it in your normal browser and it’ll work.</p><a href={outside()} className="flex items-center justify-center gap-2 rounded-full bg-purple px-6 py-3.5 font-semibold"><ExternalLink size={19} />Open in my browser</a><p className="text-slate-300">If nothing happens, tap the <b>•••</b> at the top of the screen, then <b>Open in browser</b>.</p></> : <ol className="list-decimal space-y-2 pl-5">{steps(s).map((x) => <li key={x}>{x}</li>)}</ol>}
-    {s.why !== "inside" && <button disabled={busy} className="w-full rounded-full bg-purple px-6 py-3.5 font-semibold disabled:opacity-50" onClick={again}>Try again</button>}<p role="status" className="text-amber-200 empty:hidden">{note}</p></div></div>;
+    {s.why !== "inside" && <button disabled={busy} className="w-full rounded-full bg-purple px-6 py-3.5 font-semibold disabled:opacity-50" onClick={again}>Try again</button>}{s.why !== "inside" && apple() && <button className="w-full rounded-full bg-line px-6 py-3 font-semibold" onClick={() => location.reload()}>Restart Musi</button>}<p role="status" className="text-amber-200 empty:hidden">{note}</p><p className="text-xs text-slate-500">If it still won’t work, send Support a screenshot of this. Code: {s.code}</p></div></div>;
 }
 // In Settings: switch both on ahead of time, and check they work.
 export function AllowSettings() {
