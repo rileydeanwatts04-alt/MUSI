@@ -1,4 +1,4 @@
-const { app, BrowserWindow, desktopCapturer, protocol, net, session, shell, dialog } = require("electron");
+const { app, BrowserWindow, Menu, Notification, Tray, nativeImage, desktopCapturer, protocol, net, session, shell, dialog } = require("electron");
 const path = require("path"), fs = require("fs"), zlib = require("zlib"), crypto = require("crypto");
 const { pathToFileURL } = require("url");
 const API = "https://hhhbawzndqnnigjtlooa.supabase.co", KEY = "sb_publishable_FsCzcqr90f4SuYkeiwg0jg_kKYFv1N4";
@@ -7,7 +7,8 @@ const BUNDLED = path.join(__dirname, "web"), HOME = "musi://app/home/", START = 
 app.disableHardwareAcceleration();
 protocol.registerSchemesAsPrivileged([{ scheme: "musi", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
-let win, root = BUNDLED, busy = false;
+let win, tray, root = BUNDLED, busy = false, quitting = false;
+const WIN = process.platform === "win32", popups = new Set();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const store = () => path.join(app.getPath("userData"), "updates");
 const read = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "version.json"), "utf8"));
@@ -69,6 +70,27 @@ async function load() {
     }
   } catch (e) { console.error(e); } finally { busy = false; }
 }
+const show = (link) => {
+  if (!win || win.isDestroyed()) open(); if (win.isMinimized()) win.restore(); win.show(); win.focus();
+  if (link && /^\/[a-z?=&0-9-]{1,120}$/.test(link)) win.webContents.executeJavaScript(`dispatchEvent(new CustomEvent("musi-go",{detail:${JSON.stringify(link)}}))`).catch(() => {});
+};
+// Closing the window leaves Musi running so alerts still arrive, unless that's been turned off in Settings.
+const stays = () => note("stay.txt") !== "0";
+function popup(a) {
+  if (!Notification.isSupported()) return false;
+  const n = new Notification({ title: String(a.title || "Musi").slice(0, 80), body: String(a.body || "").slice(0, 200), silent: !!a.silent, icon: path.join(BUNDLED, "icons", "192.png") });
+  popups.add(n); const gone = () => popups.delete(n); n.on("click", () => { gone(); show(String(a.link || "")); }); n.on("close", gone); n.on("failed", gone); setTimeout(gone, 36e5).unref(); n.show(); return true;
+}
+function menu() {
+  if (!WIN || tray) return;
+  const pic = nativeImage.createFromPath(path.join(BUNDLED, "icons", "192.png")); tray = new Tray(pic.resize({ width: 32, height: 32 })); tray.setToolTip("Musi");
+  tray.setContextMenu(Menu.buildFromTemplate([{ label: "Open Musi", click: () => show() }, { type: "separator" }, { label: "Quit Musi", click: () => app.quit() }])); tray.on("click", () => show());
+}
+// Windows only shows alerts from apps in the Start menu, so Musi adds itself.
+function startMenu() {
+  if (!WIN) return; app.setAppUserModelId("com.musi.studio");
+  try { shell.writeShortcutLink(path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs", "Musi.lnk"), "create", { target: process.execPath, icon: process.execPath, iconIndex: 0, appUserModelId: "com.musi.studio", description: "Musi" }); } catch (e) { console.error("Start menu:", e.message); }
+}
 function open() {
   win = new BrowserWindow({ width: 1280, height: 800, minWidth: 380, minHeight: 560, backgroundColor: "#0b0911", title: "Musi", webPreferences: { autoplayPolicy: "no-user-gesture-required", backgroundThrottling: false } });
   const outside = (url) => { if (/^(https:|mailto:)/.test(url)) shell.openExternal(url); };
@@ -76,11 +98,26 @@ function open() {
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("musi://app/")) { e.preventDefault(); outside(url); } });
   win.webContents.on("render-process-gone", (e, d) => dialog.showErrorBox("Musi stopped", `Screen process: ${d.reason} (code ${d.exitCode}). Please screenshot this.`));
   win.webContents.on("did-fail-load", (e, code, text, url, main) => { if (main && code !== -3) dialog.showErrorBox("Musi couldn't load", `${text} (${code})\n${url}`); });
+  win.on("close", (e) => {
+    if (quitting || !stays()) return; e.preventDefault();
+    // Back to Home, so a live, call, song or recording ends when the window closes, just like quitting.
+    if (!busy) win.loadURL(HOME).catch(() => {});
+    if (win.isFullScreen()) { win.once("leave-full-screen", () => win.hide()); win.setFullScreen(false); } else win.hide();
+    if (WIN && note("told.txt") !== "1") { note("told.txt", 1); popup({ title: "Musi is still running", body: "So alerts can reach you. To stop it, right-click the Musi icon by the clock.", silent: true }); }
+  });
   load();
 }
+app.on("before-quit", () => { quitting = true; });
 app.whenReady().then(() => {
-  protocol.handle("musi", (request) => {
+  startMenu(); menu();
+  protocol.handle("musi", async (request) => {
     const name = decodeURIComponent(new URL(request.url).pathname);
+    // Alerts outside the window. Only Musi's own pages can ask for these.
+    if (name === "/__alerts") {
+      const json = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } });
+      if (request.method === "POST") { const a = await request.json().catch(() => ({})); if (typeof a.stay === "boolean") note("stay.txt", a.stay ? 1 : 0); else return json({ shown: popup(a) }); }
+      return json({ alerts: Notification.isSupported(), stay: stays() });
+    }
     if (name === "/__update") { setTimeout(load, 50); return new Response("ok"); }
     if (name === "/__start") return net.fetch(pathToFileURL(path.join(__dirname, "start.html")).toString());
     // The start screen always uses the app's own pictures. Everything else comes from the current version.
@@ -103,6 +140,6 @@ app.whenReady().then(() => {
   }, { useSystemPicker: true });
   open();
 });
-app.on("second-instance", () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
-app.on("activate", () => { if (!BrowserWindow.getAllWindows().length) open(); });
+app.on("second-instance", () => show());
+app.on("activate", () => show());
 app.on("window-all-closed", () => app.quit());

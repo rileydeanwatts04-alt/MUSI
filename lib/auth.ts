@@ -1,4 +1,5 @@
 "use client";
+import { forget } from "./alerts";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { db } from "./supabase";
@@ -40,7 +41,7 @@ export const useAuth = create<Auth>()(persist((set, get) => ({
       } else if (saved !== hash) return "Wrong email or password.";
     set({ user: email }); return "";
   },
-  signOut: () => { if (inApp()) return tell({ type: "signout" }); db?.auth.signOut(); set({ user: "" }); },
+  signOut: () => { if (inApp()) return tell({ type: "signout" }); forget().finally(() => db?.auth.signOut()); set({ user: "" }); },
   toggleAdmin: (email) => {
     const { user, admins } = get();
     if (user === FOUNDER && email !== FOUNDER) set({ admins: admins.includes(email) ? admins.filter((x) => x !== email) : [...admins, email] });

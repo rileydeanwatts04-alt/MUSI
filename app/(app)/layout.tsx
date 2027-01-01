@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Alerts from "@/components/Alerts";
 import Calls from "@/components/Calls";
 import Updates from "@/components/Updates";
 import { roleOf, useAuth } from "@/lib/auth";
@@ -18,9 +19,11 @@ import { useAccess } from "@/lib/access";
 import { usePremium } from "@/lib/premium";
 import { lookOf } from "@/lib/looks";
 import { useStudio } from "@/lib/store";
-import { Shirt, BriefcaseBusiness, Gamepad2, UserPlus, HeartHandshake, MicVocal, Globe2, Accessibility, AudioLines, CalendarHeart, Compass, IdCard, Handshake, Store, MessagesSquare, Radio, Gem, Bell, Mail, Crown, Folder, Music2, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
+import { ChevronDown, Shirt, BriefcaseBusiness, Gamepad2, UserPlus, HeartHandshake, MicVocal, Globe2, Accessibility, AudioLines, CalendarHeart, Compass, IdCard, Handshake, Store, MessagesSquare, Radio, Gem, Bell, Mail, Crown, Folder, Music2, Home, Search, Settings, Sparkles, QrCode, Headphones, Menu, Lightbulb, Ticket, User, Users, UsersRound } from "lucide-react";
 const all = [[Home, "Home", "/home"], [UsersRound, "Community", "/community"], [Mail, "Messages", "/messages"], [MessagesSquare, "Groups", "/groups"], [Compass, "Discover", "/discover"], [Globe2, "musiVISION", "/vision"], [CalendarHeart, "Events", "/events"], [MicVocal, "SING", "/sing"], [Gamepad2, "Play", "/play"], [Radio, "Live", "/live"], [Ticket, "Gigs", "/gigs"], [QrCode, "My Tickets", "/tickets"], [Handshake, "Bookings", "/bookings"], [BriefcaseBusiness, "Jobs", "/jobs"], [Store, "Market", "/market"], [Shirt, "Merch", "/merch"], [IdCard, "Passport", "/passport"], [Folder, "Library", "/library"], [Music2, "Spotify", "/spotify"], [User, "Profile", "/profile"], [AudioLines, "Studio", "/studio"], [Users, "Collabs", "/collaborate"], [UserPlus, "Invite", "/invite"], [HeartHandshake, "Donate", "/donate"], [Crown, "musi+", "/premium"], [Gem, "ULTRA", "/ultra"], [Lightbulb, "Ideas", "/ideas"], [Accessibility, "Accessibility", "/accessibility"], [Settings, "Settings", "/settings"], [Headphones, "Support", "/support"], [Sparkles, "Patch notes", "/patch-notes"]] as const;
-const quiet: string[] = ["Accessibility", "Ideas", "Settings", "Support", "Patch notes"];
+// The menu in groups. Anything not listed here would go missing, so a check below puts strays in the last one.
+const GROUPS: [string, string[]][] = [["", ["Home", "Discover", "Messages", "Profile"]], ["People", ["Community", "Groups", "Collabs", "Invite"]], ["Live and gigs", ["Live", "Events", "Gigs", "My Tickets", "Bookings"]], ["Sing and play", ["musiVISION", "SING", "Play"]], ["My music", ["Studio", "Library", "Spotify", "Passport"]], ["Work and shop", ["Jobs", "Market", "Merch"]], ["Membership", ["musi+", "ULTRA", "Donate"]], ["Help", ["Ideas", "Support", "Accessibility", "Patch notes", "Settings"]]];
+const FOLDED = ["Work and shop", "Membership", "Help"]; // Folded until someone opens them.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const me = useStudio((s) => s.me);
@@ -28,7 +31,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [announcement, setAnnouncement] = useState(""), [unread, setUnread] = useState(0), [dms, setDms] = useState(0), [menu, setMenu] = useState(false), [q, setQ] = useState("");
   const user = useAuth((s) => s.user), admins = useAuth((s) => s.admins);
   // Merch stays out of the menu for everyone until the shop opens. The founder gets to it from Admin.
-  const [merch, setMerch] = useState(false), [apple, setApple] = useState(false), nav = all.filter(([, l]) => (merch || l !== "Merch") && !(apple && l === "Donate")); useEffect(() => setApple(iphone()), []); useEffect(() => { if (user && db) db.rpc("merch_get").then(({ data }) => setMerch(!!data?.open)); }, [user]);
+  const [merch, setMerch] = useState(false), [apple, setApple] = useState(false), nav = all.filter(([, l]) => (merch || l !== "Merch") && !(apple && l === "Donate")); const groups = GROUPS.map(([g, l], i) => [g, [...l.flatMap((x) => nav.filter((n) => n[1] === x)), ...(i === GROUPS.length - 1 ? nav.filter((n) => !GROUPS.some((y) => y[1].includes(n[1]))) : [])]] as const).filter((g) => g[1].length);
+  const [shut, setShut] = useState<string[]>(FOLDED), fold = (g: string) => setShut((l) => { const n = l.includes(g) ? l.filter((x) => x !== g) : [...l, g]; try { localStorage.setItem("musi-menu", JSON.stringify(n)); } catch {} return n; }), here = (href: string) => path === href || path.startsWith(`${href}/`);
+  useEffect(() => { try { const l = JSON.parse(localStorage.getItem("musi-menu") ?? "null"); if (Array.isArray(l)) setShut(l.filter((x) => typeof x === "string")); } catch {} }, []);
+  useEffect(() => setApple(iphone()), []); useEffect(() => { if (user && db) db.rpc("merch_get").then(({ data }) => setMerch(!!data?.open)); }, [user]);
   const helper = useAccess((s) => s.mascot);
   const accent = useStudio((s) => s.prefs.accent);
   const look = lookOf(useStudio((s) => s.prefs.bg)), bg = look.bg;
@@ -52,8 +58,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className={`cosmos relative flex h-dvh overflow-hidden ${wear?.look ? `look-${wear.look}` : ""}`} style={ready && bg && !wear?.look ? { background: bg } : undefined}>
       <aside className="hidden w-[76px] shrink-0 flex-col overflow-y-auto border-r border-white/5 px-3 pb-4 pt-7 md:flex lg:w-60">
         <Link href="/home" className="drag mb-7 flex justify-center lg:justify-start lg:px-3"><img src="/wordmark.png" alt="Musi" className="w-12 lg:w-32" /></Link>
-        {[nav.filter(([, l]) => !quiet.includes(l)), nav.filter(([, l]) => quiet.includes(l))].map((group, i) => <nav key={i} aria-label={i ? "More" : "Main"} className={`flex flex-col gap-1 ${i ? "mt-auto pt-6" : ""}`}>{group.map(([Icon, label, href]) => { const on = path.startsWith(href); return (
-          <Link key={label} href={href} title={label} aria-current={on ? "page" : undefined} className={`flex items-center justify-center gap-4 rounded-2xl px-4 lg:justify-start ${i ? "py-2 text-sm" : "py-3 text-[15px]"} ${on ? "bg-white/10 font-semibold text-white" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}><Icon size={i ? 18 : 21} className={on ? "text-purple" : ""} /><span className="hidden lg:inline">{label}</span></Link>); })}</nav>)}
+        <nav aria-label="Main" className="flex flex-1 flex-col">{groups.map(([g, list]) => { const now = list.some((x) => here(x[2])), open = !g || !shut.includes(g) || now, id = `menu-${g.replace(/\W/g, "-")}`; return <div key={g} className={g ? "max-lg:mt-2 max-lg:border-t max-lg:border-white/10 max-lg:pt-2 lg:mt-4" : ""}>
+          {g && <button aria-expanded={open} aria-controls={id} onClick={() => fold(g)} className="hidden w-full items-center justify-between rounded-xl px-4 py-1.5 text-left text-[13px] font-semibold text-slate-300 hover:bg-white/5 lg:flex">{g}<ChevronDown size={16} className={`text-slate-500 transition-transform ${open ? "" : "-rotate-90"}`} /></button>}
+          <div id={id} className={`flex flex-col gap-0.5 ${open ? "" : "lg:hidden"}`}>{list.map(([Icon, label, href]) => { const on = here(href); return <Link key={label} href={href} title={label} aria-current={on ? "page" : undefined} className={`flex items-center justify-center gap-4 rounded-2xl px-4 py-2.5 text-[15px] lg:justify-start ${on ? "bg-white/10 font-semibold text-white" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}><Icon size={20} className={`shrink-0 ${on ? "text-purple" : ""}`} /><span className="hidden lg:inline">{label}</span></Link>; })}</div></div>; })}</nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="drag flex items-center gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:gap-4 md:px-6">
@@ -69,11 +76,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {ready && <Player />}
         <Updates />
         {ready && user && <Calls />}
+        {ready && user && <Alerts />}
         {ready && user && <Gift />}
         {ready && user && <Stories />}
         {ready && user && <Back />}
         {ready && helper && <div className={spotify ? "max-xl:hidden" : /^\/(groups|live|events|collaborate|messages|ultra)/.test(path) ? "max-md:hidden" : "contents"}><Mascot /></div>}
-        {menu && <div className="glass absolute inset-x-3 bottom-20 z-50 grid max-h-[70vh] grid-cols-3 gap-2 overflow-y-auto p-3 md:hidden">{nav.map(([Icon, label, href]) => <Link key={label} href={href} onClick={() => setMenu(false)} className="flex flex-col items-center gap-2 rounded-xl bg-line p-3 text-center text-xs"><Icon size={20} />{label}</Link>)}</div>}
+        {menu && <nav aria-label="Everything in Musi" className="absolute inset-x-3 bottom-20 z-50 max-h-[72vh] rounded-3xl border border-line bg-[#171223] shadow-2xl space-y-4 overflow-y-auto p-4 md:hidden">{groups.map(([g, list]) => <div key={g}>{g && <h2 className="mb-2 text-sm font-semibold text-slate-300">{g}</h2>}<div className="grid grid-cols-4 gap-2">{list.map(([Icon, label, href]) => <Link key={label} href={href} onClick={() => setMenu(false)} aria-current={here(href) ? "page" : undefined} className={`flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-1 py-3 text-center text-xs leading-tight ${here(href) ? "bg-purple text-white" : "bg-line"}`}><Icon size={20} />{label}</Link>)}</div></div>)}</nav>}
         <nav aria-label="Main" className="flex shrink-0 border-t border-white/5 bg-[#110e18] pb-[env(safe-area-inset-bottom)] md:hidden">{nav.filter(([, l]) => ["Home", "Community", "Gigs", "Profile"].includes(l)).map(([Icon, label, href]) => <Link key={label} href={href} aria-current={path.startsWith(href) ? "page" : undefined} className={`flex flex-1 flex-col items-center gap-1 py-3 text-[11px] ${path.startsWith(href) ? "text-purple" : "text-slate-400"}`}><Icon size={22} />{label}</Link>)}<button aria-expanded={menu} onClick={() => setMenu(!menu)} className="flex flex-1 flex-col items-center gap-1 py-3 text-[11px] text-slate-400"><Menu size={22} />More</button></nav>
       </div>
     </div>

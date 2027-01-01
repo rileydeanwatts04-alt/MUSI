@@ -1,5 +1,6 @@
 // Add the newest patch at the top. Everyone sees it after the next upload.
 export const PATCHES = [
+  { version: "9.1", title: "Alerts and sounds", changes: ["Get alerts outside Musi for chats, calls, likes and more. Turn them on in Settings", "The menu is sorted into groups you can fold away", "Musi’s sounds now play on Mac and Windows too", "Nine styles, with pitch, length and echo you can change in Settings", "Choose a different style for each sound, or press Surprise me"] },
   { version: "9.0", title: "Musi makes noise", changes: ["On phones, Musi now plays little sounds when you tap, like, post and get alerts", "Pick from five styles in Settings, or turn them off", "Admins: all your tools are now in Settings, one at a time, and fit any screen"] },
   { version: "8.9", title: "Support replies", changes: ["Admins: the support inbox is back to how it was, with Open in Gmail"] },
   { version: "8.8", title: "Tidier profiles", changes: ["Names on profiles have their own line, so they don’t get squashed or split up"] },

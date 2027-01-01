@@ -48,3 +48,10 @@ addEventListener("fetch", (e) => {
   if (u.pathname === "/__update") return e.respondWith(once().then((r) => new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json" } })));
   e.respondWith(answer(e.request, u.pathname));
 });
+
+// Alerts, shown even when Musi is closed. Pressing one opens the right page.
+const AT = "";
+addEventListener("push", (e) => { let a = {}; try { a = e.data.json(); } catch {} const call = a.kind === "calls";
+  e.waitUntil(registration.showNotification(a.title || "Musi", { body: a.body || "You have something new in Musi.", tag: a.tag || "musi", renotify: true, icon: AT + "/icons/192.png", badge: AT + "/icons/badge.png", data: a.link || "/notifications", requireInteraction: call, vibrate: call ? [300, 150, 300, 150, 300] : [90, 50, 90] })); });
+addEventListener("notificationclick", (e) => { e.notification.close(); const to = /^\/[a-z?=&0-9-]{1,120}$/.test(e.notification.data) ? e.notification.data : "/notifications";
+  e.waitUntil((async () => { const open = (await clients.matchAll({ type: "window", includeUncontrolled: true })).filter((c) => new URL(c.url).pathname.startsWith(AT + "/")); if (open[0]) { await open[0].focus().catch(() => {}); return open[0].postMessage({ go: to }); } const [p, q] = to.split("?"); return clients.openWindow(AT + p + "/" + (q ? "?" + q : "")); })()); });
