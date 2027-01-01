@@ -31,15 +31,19 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER build | tail -5
           ls -d build/Build/Products/Release-iphonesimulator/App.app
       - name: Open it and take pictures
+        timeout-minutes: 16
         run: |
           set -euo pipefail
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')]; print(l[-1]['udid']); print(l[-1]['name'],file=sys.stderr)")
-          xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" -b >/dev/null
-          xcrun simctl install "$ID" build/Build/Products/Release-iphonesimulator/App.app
-          xcrun simctl launch "$ID" com.musi.app; mkdir -p shots
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          xcrun simctl list runtimes | tail -5; SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          ID=$(xcrun simctl list devices available -j | SDK=$SDK python3 -c "import json,sys,os; d=json.load(sys.stdin)['devices']; v=os.environ['SDK'].split('.')[0]; l=[(k,x) for k in sorted(d) if '.iOS-'+v in k for x in d[k] if x['name'].startswith('iPhone')]; l=[y for y in l if y[1]['name'] in ('iPhone 17','iPhone 17 Pro','iPhone 16')] or l; print(l[-1][1]['udid']); print(l[-1][0],l[-1][1]['name'],file=sys.stderr)")
+          lim 60 xcrun simctl boot "$ID" || true; lim 420 xcrun simctl bootstatus "$ID" -b | tail -3 || echo "slow to start"
+          lim 180 xcrun simctl install "$ID" build/Build/Products/Release-iphonesimulator/App.app
+          lim 120 xcrun simctl launch "$ID" com.musi.app; mkdir -p shots
           sleep 20; xcrun simctl io "$ID" screenshot shots/1.png; sleep 25; xcrun simctl io "$ID" screenshot shots/2.png
           xcrun simctl spawn "$ID" launchctl list | grep com.musi.app
       - name: Look around as a made-up member
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           ID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x for k in d for x in d[k]][0]['udid'])")

@@ -1,19 +1,20 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Share, SquarePlus, X } from "lucide-react";
 import { web } from "@/lib/phone";
 type Prompt = Event & { prompt: () => Promise<void> };
 // Shows people on a phone how to put Musi on their home screen. Never shown once it's there, or on a computer.
 export default function HomeScreen() {
-  const [show, setShow] = useState<"" | "iphone" | "other" | "ask">(""), [ask, setAsk] = useState<Prompt | null>(null);
+  const [show, setShow] = useState<"" | "iphone" | "other" | "ask">(""), [ask, setAsk] = useState<Prompt | null>(null), ready = useRef(false);
   useEffect(() => {
     const nav = navigator as Navigator & { standalone?: boolean }, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     if (!web() || nav.standalone || matchMedia("(display-mode: standalone)").matches || !(apple || /Android/.test(navigator.userAgent))) return;
     try { if (Date.now() - Number(localStorage.getItem("musi-home-later") || 0) < 14 * 864e5) return; } catch {}
-    const got = (e: Event) => { e.preventDefault(); setAsk(e as Prompt); setShow("ask"); }, done = () => setShow("");
+    const got = (e: Event) => { e.preventDefault(); ready.current = true; setAsk(e as Prompt); setShow((s) => (s ? "ask" : s)); }, done = () => setShow("");
     addEventListener("beforeinstallprompt", got); addEventListener("appinstalled", done);
-    const t = setTimeout(() => setShow((s) => s || (apple ? "iphone" : "other")), 3500);
-    return () => { clearTimeout(t); removeEventListener("beforeinstallprompt", got); removeEventListener("appinstalled", done); };
+    // Waits until the terms are agreed, so it never covers the box people need to tick.
+    const agreed = () => { try { return localStorage.getItem("musi-terms") === "1"; } catch { return true; } }, t = setInterval(() => { if (agreed()) { clearInterval(t); setShow((s) => s || (ready.current ? "ask" : apple ? "iphone" : "other")); } }, 3000);
+    return () => { clearInterval(t); removeEventListener("beforeinstallprompt", got); removeEventListener("appinstalled", done); };
   }, []);
   if (!show) return null;
   const later = () => { try { localStorage.setItem("musi-home-later", String(Date.now())); } catch {} setShow(""); };
