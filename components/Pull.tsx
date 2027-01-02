@@ -5,6 +5,13 @@ import { RotateCw, WifiOff } from "lucide-react";
 export default function Pull() {
   const [y, setY] = useState(0), [off, setOff] = useState(false), [going, setGoing] = useState(false);
   useEffect(() => { const look = () => setOff(!navigator.onLine); look(); addEventListener("online", look); addEventListener("offline", look); return () => { removeEventListener("online", look); removeEventListener("offline", look); }; }, []);
+  // Some phone browsers draw their own buttons over the bottom of the page, or leave it pushed up after the keyboard closes. This keeps the bottom bar where you can reach it.
+  useEffect(() => {
+    const v = window.visualViewport, typing = () => !!document.activeElement?.matches("textarea,select,[contenteditable=true],input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])"); let t = 0;
+    const fit = () => { clearTimeout(t); t = window.setTimeout(() => { if (typing()) return document.documentElement.style.removeProperty("--lift"); if (scrollY || document.body.scrollTop) { scrollTo(0, 0); document.body.scrollTop = 0; } const gap = v && Math.abs(v.scale - 1) < 0.01 ? Math.round(innerHeight - v.height) : 0; if (gap > 1 && gap < 160) document.documentElement.style.setProperty("--lift", `${gap}px`); else document.documentElement.style.removeProperty("--lift"); }, 120); };
+    fit(); v?.addEventListener("resize", fit); v?.addEventListener("scroll", fit); addEventListener("resize", fit); addEventListener("pageshow", fit); addEventListener("focusout", fit); addEventListener("orientationchange", fit);
+    return () => { clearTimeout(t); v?.removeEventListener("resize", fit); v?.removeEventListener("scroll", fit); removeEventListener("resize", fit); removeEventListener("pageshow", fit); removeEventListener("focusout", fit); removeEventListener("orientationchange", fit); document.documentElement.style.removeProperty("--lift"); };
+  }, []);
   useEffect(() => {
     if (!matchMedia("(pointer: coarse)").matches) return; const box = document.getElementById("content"); if (!box) return; let from: [number, number] | null = null, now = 0;
     // Never refreshes over something that would be lost: music, a call, a recording or half-written words.

@@ -1,5 +1,6 @@
 "use client";
 import { Score } from "@/components/sig/Score";
+import Earned from "@/components/profile/Earned";
 import { Gigs, Music, Pictures } from "@/components/profile/Grid";
 import { LayoutGrid, Rows3, Share2, Settings as Gear } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -131,7 +132,7 @@ export default function ProfileView({ id = "" }: { id?: string }) {
       {!!x.locked && <Link href="/premium" className={`${card} flex items-center gap-3`}><Lock className="text-purple" /><span className="mr-auto">{p.name} has {x.locked} {x.locked === 1 ? "post" : "posts"} for musi+ members</span><span className="chip !bg-purple">See musi+</span></Link>}
       <LiveFeed key={musi ? p.avatar : "feed"} by={p.id} compose={mine} /></>}</>}
       {tab === "Music" && <Music who={p.id} name={p.name} mine={mine} />}{tab === "Gigs" && <Gigs who={p.id} name={p.name} mine={mine} />}
-      {tab === "About" && <div className="space-y-5">{x.portfolio && !!(x.portfolio.headline || x.portfolio.releases.length || x.portfolio.wins.length) && <section className={`${card} space-y-4 !p-5`}><h2 className="text-lg font-semibold">{x.portfolio.headline || "Portfolio"}</h2>
+      {tab === "About" && <div className="space-y-5">{!!me && !p.official && <Earned who={p.id} mine={mine} />}{x.portfolio && !!(x.portfolio.headline || x.portfolio.releases.length || x.portfolio.wins.length) && <section className={`${card} space-y-4 !p-5`}><h2 className="text-lg font-semibold">{x.portfolio.headline || "Portfolio"}</h2>
         {!!x.portfolio.releases.length && <div><h3 className="mb-2 font-semibold text-slate-300">Releases</h3><ul className="grid gap-2 sm:grid-cols-2">{x.portfolio.releases.map((r, i) => <li key={i} className="flex items-center gap-3 rounded-2xl bg-line/60 px-4 py-3"><span className="min-w-0 flex-1 break-words"><b>{r.title}</b><small className="block text-slate-400">{[r.kind, r.year].filter(Boolean).join(" · ")}</small></span>{r.url && <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="chip" aria-label={`Open ${r.title}`}>Open</a>}</li>)}</ul></div>}
         {!!x.portfolio.wins.length && <div><h3 className="mb-2 font-semibold text-slate-300">Achievements</h3><ul className="space-y-1.5">{x.portfolio.wins.map((r, i) => <li key={i} className="flex gap-2"><Star size={16} className="mt-0.5 shrink-0 text-amber-300" aria-hidden /><span className="break-words">{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">{r.title}</a> : r.title}{r.year && <span className="text-slate-400"> · {r.year}</span>}</span></li>)}</ul></div>}</section>}
       {!!me && !p.official && <OnProfile who={p.id} name={p.name} mine={mine} />}

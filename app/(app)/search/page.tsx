@@ -1,34 +1,43 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Clock3, Search, TrendingUp, X } from "lucide-react";
 import Avatar from "@/components/Avatar";
-import { db } from "@/lib/supabase";
-
-type Found = { people: { id: string; name: string; avatar: string; tags: string[] }[]; posts: { id: string; author: string; body: string; profiles: { name: string } | null }[]; gigs: { id: string; title: string; venue: string; town: string; starts_at: string }[] };
-const card = "rounded-3xl border border-white/[.07] bg-[#130c20] p-4 space-y-3";
-function Results() {
-  const q = (useSearchParams().get("q") ?? "").trim(), [found, setFound] = useState<Found | null>(null), [error, setError] = useState("");
-  useEffect(() => {
-    if (!db || !q) return setFound(null);
-    let live = true; setFound(null); setError("");
-    const term = `%${q.replace(/[\\%_]/g, "\\$&")}%`, any = `"${term.replace(/[\\"]/g, "\\$&")}"`;
-    Promise.all([
-      db.from("profiles").select("id,name,avatar,tags").ilike("name", term).limit(10),
-      db.from("posts").select("id,author,body,profiles!posts_author_fkey(name)").eq("removed", false).ilike("body", term).order("created_at", { ascending: false }).limit(10),
-      db.from("gigs").select("id,title,venue,town,starts_at").eq("status", "approved").gte("starts_at", new Date().toISOString()).or(`title.ilike.${any},artist.ilike.${any},venue.ilike.${any},town.ilike.${any}`).order("starts_at").limit(10),
-    ]).then(([a, b, c]) => { if (!live) return; const bad = a.error ?? b.error ?? c.error; if (bad) setError(bad.message); setFound({ people: a.data ?? [], posts: (b.data ?? []) as unknown as Found["posts"], gigs: c.data ?? [] }); });
-    return () => { live = false; };
-  }, [q]);
-  if (!q) return <p className="text-slate-400">Type a name, hashtag, artist or town in the search bar.</p>;
-  if (!found) return <p>Searching…</p>;
-  return (
-    <>
-      {error && <p role="alert" className="text-red-400">Some results couldn’t load: {error}</p>}
-      <section className={card}><h2 className="text-lg font-semibold">People</h2>{found.people.map((p) => <Link key={p.id} href={`/user?id=${p.id}`} className="flex items-center gap-3"><Avatar src={p.avatar || undefined} name={p.name} /><span>{p.name}<small className="block text-teal">{p.tags.join(" · ")}</small></span></Link>)}{!found.people.length && <p className="text-slate-400">No people found.</p>}</section>
-      <section className={card}><h2 className="text-lg font-semibold">Gigs</h2>{found.gigs.map((g) => <Link key={g.id} href="/gigs" className="block"><b>{g.title}</b> · {g.venue}, {g.town} · {new Date(g.starts_at).toLocaleDateString()}</Link>)}{!found.gigs.length && <p className="text-slate-400">No upcoming gigs found.</p>}</section>
-      <section className={card}><h2 className="text-lg font-semibold">Posts</h2>{found.posts.map((p) => <Link key={p.id} href={`/user?id=${p.author}`} className="block break-words"><b className="mr-2">{p.profiles?.name}</b>{p.body}</Link>)}{!found.posts.length && <p className="text-slate-400">No posts found.</p>}</section>
-    </>
-  );
+import Badges from "@/components/Badges";
+import Bones from "@/components/Bones";
+import Songs from "@/components/discover/Songs";
+import { FollowButton } from "@/components/home/ArtistCards";
+import { DateBox } from "@/components/home/GigCard";
+import { Score } from "@/components/sig/Score";
+import { plural } from "@/components/fans/Bits";
+import { GENRES } from "@/lib/genres";
+import { call, useCall, type Artist, type Song } from "@/lib/explore";
+type Found = { people?: Artist[]; songs?: Song[]; groups?: { id: string; name: string; topic: string; members: number; in: boolean }[]; gigs?: { id: string; title: string; venue: string; town: string; starts_at: string }[]; posts?: { id: string; body: string; at: string; name: string; avatar: string }[] };
+const KINDS = [["", "All"], ["people", "Artists and people"], ["songs", "Songs"], ["groups", "Communities"], ["gigs", "Gigs"], ["posts", "Posts"]] as const, KEEP = "musi-searches";
+const recent = (): string[] => { try { const l = JSON.parse(localStorage.getItem(KEEP) ?? "[]"); return Array.isArray(l) ? l.filter((x) => typeof x === "string").slice(0, 8) : []; } catch { return []; } };
+const keep = (l: string[]) => { try { localStorage.setItem(KEEP, JSON.stringify(l)); } catch {} };
+function Finder() {
+  const params = useSearchParams(), router = useRouter(), from = (params.get("q") ?? "").trim(), [q, setQ] = useState(from), [kind, setKind] = useState(""), [found, setFound] = useState<Found | null>(null), [note, setNote] = useState(""), [old, setOld] = useState<string[]>([]), turn = useRef(0), box = useRef<HTMLInputElement>(null), { data: tags } = useCall<{ tag: string; n: number }[]>("tag_trends");
+  useEffect(() => { setOld(recent()); if (!from) box.current?.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setQ(from); }, [from]);
+  // Searches as you type, but waits for a short pause so it isn't asking on every letter.
+  useEffect(() => { const w = q.trim(), n = ++turn.current; if (!w) { setFound(null); return setNote(""); } setNote((x) => (x ? "" : x)); const t = setTimeout(async () => { const r = await call<Found>("search_all", { q: w }); if (n !== turn.current) return; if (r.error) return setNote("Search isn’t working right now. Check your internet and try again."); setFound(r.data ?? {}); setNote(""); }, 220); return () => clearTimeout(t); }, [q]);
+  const save = (w = q.trim()) => { if (w.length < 2) return; const l = [w, ...recent().filter((x) => x.toLowerCase() !== w.toLowerCase())].slice(0, 8); keep(l); setOld(l); }, look = (w: string) => { setQ(w); save(w); router.replace(`/search?q=${encodeURIComponent(w)}`); };
+  const has = (k: keyof Found) => !!found?.[k]?.length && (!kind || kind === k), none = !!found && !(["people", "songs", "groups", "gigs", "posts"] as const).some(has), h = "text-xl";
+  return <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6"><h1 className="sr-only">Search</h1>
+    <form role="search" className="line-in" onSubmit={(e) => { e.preventDefault(); if (q.trim()) { look(q.trim()); box.current?.blur(); } }}><Search size={19} className="shrink-0 text-slate-400" /><input ref={box} type="search" aria-label="Search everything on Musi" placeholder="Artists, songs, communities, gigs…" value={q} maxLength={60} onChange={(e) => setQ(e.target.value)} className="!min-h-[50px] text-base [&::-webkit-search-cancel-button]:hidden" />{q && <button type="button" aria-label="Clear search" className="grid h-10 w-10 shrink-0 place-items-center text-slate-400" onClick={() => { setQ(""); router.replace("/search"); box.current?.focus(); }}><X size={19} /></button>}</form>
+    {!q.trim() ? <div className="space-y-8">
+      {!!old.length && <section className="space-y-2"><div className="flex items-center justify-between"><h2 className={h}>Recent</h2><button className="font-semibold text-purple" onClick={() => { keep([]); setOld([]); }}>Clear</button></div><ul>{old.map((w) => <li key={w} className="flex items-center"><button className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left" onClick={() => look(w)}><Clock3 size={18} className="shrink-0 text-slate-500" /><span className="truncate">{w}</span></button><button aria-label={`Forget ${w}`} className="grid h-11 w-11 place-items-center text-slate-500" onClick={() => { const l = old.filter((x) => x !== w); keep(l); setOld(l); }}><X size={17} /></button></li>)}</ul></section>}
+      {!!tags?.length && <section className="space-y-3"><h2 className={h}>People are tagging</h2><ul className="grid gap-x-8 sm:grid-cols-2">{tags.slice(0, 8).map((t) => <li key={t.tag}><Link href={`/community?tag=${encodeURIComponent(t.tag)}`} className="flex items-center gap-3 border-b border-line py-3"><TrendingUp size={18} className="shrink-0 text-purple" /><b className="min-w-0 flex-1 truncate">#{t.tag}</b><span className="text-sm text-slate-400">{plural(t.n, "person", "people")}</span></Link></li>)}</ul></section>}
+      <section className="space-y-3"><h2 className={h}>Browse a genre</h2><div className="grid grid-cols-3 gap-3 sm:grid-cols-4">{GENRES.slice(0, 12).map((g) => <button key={g} onClick={() => look(g)} className="press relative aspect-[3/2] overflow-hidden rounded-2xl text-left ring-1 ring-white/10"><Score id={`genre-${g}`} className="absolute inset-0 h-full w-full" /><span className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" /><b className="absolute inset-x-3 bottom-2 break-words leading-tight">{g}</b></button>)}</div></section></div>
+    : <><div role="group" aria-label="Show" className="snap !gap-2">{KINDS.filter(([k]) => !k || !found || found[k as keyof Found]?.length || k === kind).map(([k, n]) => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)} className="chip !px-4 !py-2.5 font-semibold">{n}</button>)}</div>
+      {note ? <p role="alert">{note}</p> : !found ? <Bones note="Loading…" /> : <div className="space-y-8" onClick={() => save()}>
+        {has("people") && <section><h2 className={h}>Artists and people</h2><ul>{found.people!.slice(0, kind ? 12 : 4).map((a) => <li key={a.id} className="flex items-center gap-3 border-b border-line py-3"><Link href={`/user?id=${a.id}`} className="flex min-w-0 flex-1 items-center gap-3"><Avatar src={a.avatar || undefined} name={a.name} className="h-12 w-12" /><span className="min-w-0"><span className="flex items-center gap-1.5"><b className="truncate">{a.name}</b><Badges list={a.badges} role={a.role} max={0} /></span><span className="block truncate text-sm text-slate-400">{[a.tags[0], a.location, plural(a.followers, "follower")].filter(Boolean).join(", ")}</span></span></Link><FollowButton a={a} /></li>)}</ul></section>}
+        {has("songs") && <section><h2 className={h}>Songs</h2><Songs list={found.songs!.slice(0, kind ? 12 : 4)} label="Songs found" /></section>}
+        {has("groups") && <section><h2 className={h}>Communities</h2><ul>{found.groups!.map((g) => <li key={g.id}><Link href={`/groups?id=${g.id}`} className="flex items-center gap-3 border-b border-line py-3"><Score id={g.id} className="h-12 w-12 shrink-0 rounded-xl" /><span className="min-w-0 flex-1"><b className="block truncate">{g.name}</b><span className="text-sm text-slate-400">{plural(g.members, "member")}{g.topic && `, ${g.topic}`}</span></span>{g.in && <span className="text-sm text-slate-400">Joined</span>}</Link></li>)}</ul></section>}
+        {has("gigs") && <section><h2 className={h}>Gigs</h2><ul>{found.gigs!.map((g) => <li key={g.id}><Link href={`/gigs?id=${g.id}`} className="flex items-center gap-4 border-b border-line py-3"><DateBox at={g.starts_at} /><span className="min-w-0"><b className="block truncate">{g.title}</b><span className="block truncate text-sm text-slate-400">{g.venue}, {g.town}</span></span></Link></li>)}</ul></section>}
+        {has("posts") && <section><h2 className={h}>Posts</h2><ul>{found.posts!.map((p) => <li key={p.id}><Link href={`/community?post=${p.id}`} className="flex gap-3 border-b border-line py-3.5"><Avatar src={p.avatar || undefined} name={p.name} /><span className="min-w-0"><b className="block truncate">{p.name}</b><span className="line-clamp-2 break-words text-slate-300">{p.body}</span></span></Link></li>)}</ul></section>}
+        {none && <div className="py-10 text-center"><img src="/mascot/think.svg" alt="" className="mx-auto h-28" /><p className="mt-4 text-lg font-semibold">Nothing for “{q.trim()}”</p><p className="text-slate-400">Check the spelling, or try a genre or a town.</p></div>}</div>}</>}</main>;
 }
-export default function Page() { return <main className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6"><h1 className="text-3xl font-bold">Search</h1><Suspense><Results /></Suspense></main>; }
+export default function Page() { return <Suspense><Finder /></Suspense>; }

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/premium";
 import { Bookmark, Check, Filter, Map as MapIcon, Share2 } from "lucide-react";
 import { DateBox } from "@/components/home/GigCard";
-import GigMap from "@/components/GigMap";
 import { find, savedSpot, saveSpot } from "@/lib/where";
 import { db } from "@/lib/supabase";
 import { squareImage } from "@/lib/image";
@@ -23,7 +22,7 @@ export default function Gigs() {
   const [gigs, setGigs] = useState<Gig[]>([]), [, setLoaded] = useState(false), [me, setMe] = useState(""), [note, setNote] = useState(""), [adding, setAdding] = useState(false), [favs, setFavs] = useState<string[]>([]);
   const [region, setRegion] = useState("Global"), [here, setHere] = useState<[number, number]>();
   const [type, setType] = useState("All"), [where, setWhere] = useState(""), [days, setDays] = useState(0), [max, setMax] = useState(200);
-  const [radius, setRadius] = useState(80), [crowd, setCrowd] = useState<Record<string, { n: number; me: boolean; mates: string[] }>>({}), [pick, setPick] = useState(""), [map, setMap] = useState(false), [filter, setFilter] = useState(false), [only, setOnly] = useState(false);
+  const [radius, setRadius] = useState(80), [crowd, setCrowd] = useState<Record<string, { n: number; me: boolean; mates: string[] }>>({}), [pick, setPick] = useState(""), [filter, setFilter] = useState(false), [only, setOnly] = useState(false);
   const count = useCallback(async (ids: string[]) => { if (!db || !ids.length) return; const { data } = await db.rpc("gig_crowd", { gigs_: ids }); if (data) setCrowd((c) => ({ ...c, ...(data as typeof c) })); }, []);
   const go = async (id: string, on: boolean) => { const { error } = await db!.rpc("gig_go", { g: id, on_: on }); setNote(error ? error.message : on ? "You’re going! We’ll remind you on the day." : ""); count([id]); };
   const send = async (g: Gig) => { const url = `https://rileydeanwatts04-alt.github.io/MUSI/app/gigs/?id=${g.id}`, text = `${g.title} at ${g.venue}, ${g.town}, ${new Date(g.starts_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`; try { if (navigator.share) return await navigator.share({ title: g.title, text, url }); await navigator.clipboard.writeText(`${text} ${url}`); setNote("Link copied."); } catch (e) { if ((e as Error).name !== "AbortError") setNote("Couldn’t share that."); } };
@@ -32,6 +31,8 @@ export default function Gigs() {
     const { data, error } = await db.from("gigs").select().gte("starts_at", new Date(Date.now() - 144e5).toISOString()).order("starts_at").limit(300);
     setGigs((data as Gig[]) ?? []); count(((data as Gig[]) ?? []).filter((g) => g.status === "approved").map((g) => g.id)); setLoaded(true); if (error) setNote(error.message); setMe((await db.auth.getSession()).data.session?.user.id ?? "");
   }, [count]);
+  // Coming from a place on the map, its name and address are already filled in.
+  const [from, setFrom] = useState<Record<string, string>>({}); useEffect(() => { const q = new URLSearchParams(location.search); if (q.get("add")) { setFrom({ venue: q.get("venue") ?? "", town: q.get("town") ?? "", address: q.get("address") ?? "" }); setAdding(true); } }, []);
   useEffect(() => { setPick(new URLSearchParams(location.search).get("id") ?? ""); setWhere(new URLSearchParams(location.search).get("find") ?? ""); load(); try { setFavs(JSON.parse(localStorage.getItem("musi-favs") || "[]")); } catch {} }, [load]);
   const all = gigs;
   const state = (g: Gig) => { const t = new Date(g.starts_at).getTime() - Date.now(); return t > 0 ? "Upcoming" : t > -144e5 ? "Live Now" : "Past"; };
@@ -43,7 +44,7 @@ export default function Gigs() {
   const list_ = only ? shown.filter((g) => favs.includes(g.id)) : shown, gone = !!pick && !!me && !gigs.some((g) => g.id === pick);
   const nearby = async () => {
     setRegion("Nearby"); setNote("Finding gigs near you…");
-    try { const at = await find(); setHere(at); saveSpot(at); setNote(""); } catch { const at = savedSpot(); if (at) { setHere(at); setNote(""); } else { setRegion("Global"); setNote("Press “My location” on the map and type your town. Then Nearby will work."); } }
+    try { const at = await find(); setHere(at); saveSpot(at); setNote(""); } catch { const at = savedSpot(); if (at) { setHere(at); setNote(""); } else { setRegion("Global"); setNote("Musi can’t find where you are. Open the map and search for your town, then press Nearby again."); } }
   };
   // Counts a gig as seen once half of it has been on screen.
   const list = useRef<HTMLDivElement>(null), seen = useRef(new Set<string>()), key = shown.map((g) => g.id).join();
@@ -67,11 +68,11 @@ export default function Gigs() {
   const pill = (on: boolean) => `chip ${on ? "!bg-purple" : ""}`;
   return (
     <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
-      <div className="flex items-center gap-2"><h1 className="mr-auto">Gigs</h1><button aria-pressed={map} aria-label={map ? "Hide the map" : "Show the map"} onClick={() => setMap(!map)} className="press grid h-11 w-11 place-items-center rounded-xl bg-white/10"><MapIcon size={21} /></button><Link href="/tickets" className="chip !px-4 !py-2.5">My tickets</Link><button onClick={() => setAdding(!adding)} className="press rounded-xl bg-purple px-5 py-2.5 font-semibold">List a gig</button></div>
+      <div className="flex items-center gap-2"><h1 className="mr-auto">Gigs</h1><Link href="/map?show=gigs" aria-label="See gigs on the map" className="press grid h-11 w-11 place-items-center rounded-xl bg-white/10"><MapIcon size={21} /></Link><Link href="/tickets" className="chip !px-4 !py-2.5">My tickets</Link><button onClick={() => setAdding(!adding)} className="press rounded-xl bg-purple px-5 py-2.5 font-semibold">List a gig</button></div>
       <p aria-live="polite" className="text-purple">{note}</p>
       {gone && <p role="status" className="text-slate-300">That gig has finished or been taken down. Here’s what else is on.</p>}
-      {adding && <form onSubmit={add} className={`${box} grid gap-2 p-4 sm:grid-cols-2`}>
-        {[["title", "Event name"], ["venue", "Venue"], ["town", "Town or city"], ["address", "Full address"], ["price", "Price: 12.50 or Free"], ["vip", "VIP price (optional)"], ["link", "Ticket link (https)"], ["artist", "Artist or performers"]].map(([n, l], i) => <input key={n} name={n} aria-label={l} placeholder={l} required={i < 3} maxLength={100} className={field} />)}
+      {adding && <form key={from.venue} onSubmit={add} className={`${box} grid gap-2 p-4 sm:grid-cols-2`}>
+        {[["title", "Event name"], ["venue", "Venue"], ["town", "Town or city"], ["address", "Full address"], ["price", "Price: 12.50 or Free"], ["vip", "VIP price (optional)"], ["link", "Ticket link (https)"], ["artist", "Artist or performers"]].map(([n, l], i) => <input key={n} name={n} aria-label={l} placeholder={l} required={i < 3} defaultValue={from[n]?.slice(0, 100)} maxLength={100} className={field} />)}
         <select name="currency" aria-label="Currency" className={field}><option>£</option><option>$</option><option>€</option></select>
         <input name="starts_at" aria-label="Date and time" type="datetime-local" required className={field} />
         <select name="type" aria-label="Event type" className={field}>{types.slice(1).map((t) => <option key={t}>{t}</option>)}</select>
@@ -86,8 +87,6 @@ export default function Gigs() {
             <label className="block">Date<select value={days} onChange={(e) => setDays(+e.target.value)} className={field}><option value={0}>Any date</option><option value={1}>Next 24 hours</option><option value={7}>This week</option><option value={30}>This month</option></select></label>
             <label className="block">Price up to {max >= 200 ? "£200+" : `£${max}`}<input type="range" min={0} max={200} step={5} value={max} onChange={(e) => setMax(+e.target.value)} className="w-full" /></label>
 </div>}
-      {map &&<GigMap onSpot={setHere} center={region === "Nearby" && here ? here : region === "UK" ? [54, -3] : [30, 0]} zoom={region === "Nearby" && here ? 10 : region === "UK" ? 5 : 2}
-            pins={shown.flatMap((g) => { const p = place(g); return p ? [{ at: p, title: g.title, label: `${g.venue}, ${g.town} · ${new Date(g.starts_at).toLocaleDateString()} ${money(g.price)}` }] : []; })} />}
       <p role="status" className="text-sm text-slate-400">{list_.length} {list_.length === 1 ? "gig" : "gigs"}{region === "Nearby" ? " near you" : only ? " saved" : " coming up"}</p>
       <div ref={list} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {!list_.length && <div className={`${box} space-y-2 p-5 text-center md:col-span-2 xl:col-span-3`}><p className="text-lg font-bold">{only ? "No saved gigs yet" : "No gigs here yet"}</p><p>{only ? "Tap the bookmark on a gig to keep it here." : "Be the first to list one, or look for bigger shows on Ticketmaster."}</p><a href="https://www.ticketmaster.co.uk" target="_blank" rel="noopener noreferrer" className="chip mx-auto w-fit">Ticketmaster</a></div>}

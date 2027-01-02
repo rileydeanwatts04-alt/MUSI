@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Gamepad2, Globe2, MessagesSquare, MicVocal, Radio, UsersRound } from "lucide-react";
+import { Gamepad2, Globe2, MapPin, MessagesSquare, MicVocal, Radio, UsersRound } from "lucide-react";
 import Tray from "@/components/stories/Tray";
 import Today from "@/components/play/Today";
 import Now from "@/components/events/Now";
@@ -20,7 +20,7 @@ import { useStudio } from "@/lib/store";
 import { db } from "@/lib/supabase";
 
 const tags = ["rileywatts", "indie", "pop", "mentalhealth", "pride", "newmusic", "concert"];
-const GO = [["/community", "Community", UsersRound], ["/groups", "Groups", MessagesSquare], ["/live", "Live", Radio], ["/sing", "SING", MicVocal], ["/vision", "musiVISION", Globe2], ["/play", "Play", Gamepad2]] as const;
+const GO = [["/community", "Community", UsersRound], ["/groups", "Groups", MessagesSquare], ["/live", "Live", Radio], ["/sing", "SING", MicVocal], ["/vision", "musiVISION", Globe2], ["/play", "Play", Gamepad2], ["/map", "Map", MapPin]] as const;
 export default function Home() {
   const { data: week } = useCall<WeekData>("my_week"), me = useStudio((s) => s.me), { ready, tier, ultra } = usePremium();
   const [gigs, setGigs] = useState<GigLite[]>([]), [list, setList] = useState(tags), [apple, setApple] = useState(true); useEffect(() => setApple(iphone()), []);

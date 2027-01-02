@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Play } from "lucide-react";
 import { Cover } from "@/components/sig/SongCard";
 import { DateBox, price } from "@/components/home/GigCard";
+import { tune } from "@/components/discover/Stations";
 import { usePlayer, type Track } from "@/lib/player";
 import { db } from "@/lib/supabase";
 type Pic = { id: string; image: string; video: string; body: string };
@@ -18,7 +19,7 @@ export function Music({ who, name, mine }: { who: string; name: string; mine: bo
   const [list, setList] = useState<Track[] | null>(null);
   useEffect(() => { db!.from("posts").select("id,body,audio").eq("author", who).neq("audio", "").eq("removed", false).order("created_at", { ascending: false }).limit(60).then(({ data }) => setList((data ?? []).map((p) => ({ id: p.id, title: ["🎵", ""].includes(p.body.trim()) ? `Song by ${name}` : p.body.split("\n")[0].slice(0, 80), by: name, byId: who, audio: p.audio })))); }, [who, name]);
   if (!list) return <div className="bone h-40 rounded-2xl" />; if (!list.length) return <p className="py-8 text-center text-slate-400">{mine ? "You haven’t shared a song yet. Tap Create to post your first." : `${name} hasn’t shared a song yet.`}</p>;
-  return <div className="space-y-4"><button onClick={() => usePlayer.getState().play(list)} className="press rounded-xl bg-purple px-6 py-2.5 font-semibold">Play all</button><ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">{list.map((t, i) => <li key={t.id} className="min-w-0"><Cover t={t} list={list} at={i} className="aspect-square w-full rounded-2xl" /><b className="mt-2 line-clamp-2 break-words font-semibold leading-snug">{t.title}</b></li>)}</ul></div>;
+  return <div className="space-y-4"><div className="flex flex-wrap gap-2"><button onClick={() => usePlayer.getState().play(list)} className="press rounded-xl bg-purple px-6 py-2.5 font-semibold">Play all</button><button onClick={() => tune(`${name} radio`, "artist", who)} className="press rounded-xl bg-white/10 px-5 py-2.5 font-semibold">{name} radio</button></div><ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">{list.map((t, i) => <li key={t.id} className="min-w-0"><Cover t={t} list={list} at={i} className="aspect-square w-full rounded-2xl" /><b className="mt-2 line-clamp-2 break-words font-semibold leading-snug">{t.title}</b></li>)}</ul></div>;
 }
 export function Gigs({ who, name, mine }: { who: string; name: string; mine: boolean }) {
   const [list, setList] = useState<{ id: string; title: string; venue: string; town: string; starts_at: string; price: string }[] | null>(null);

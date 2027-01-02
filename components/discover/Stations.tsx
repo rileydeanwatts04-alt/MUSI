@@ -1,0 +1,25 @@
+"use client";
+import { useState } from "react";
+import { Antenna, Gem, Heart, MapPin, Pause, Play, Shuffle, Sparkles, UsersRound, type LucideIcon } from "lucide-react";
+import Avatar from "@/components/Avatar";
+import Bones from "@/components/Bones";
+import { Score } from "@/components/sig/Score";
+import { asTrack, usePlayer } from "@/lib/player";
+import { call, useCall, type Artist, type Song } from "@/lib/explore";
+type Info = { all: number; new: number; following: number; liked: number; rare: number; town: number; genres: Record<string, number>; artists: Artist[] };
+// Starts a station in the player. It asks for more songs when it's nearly out, so it never stops.
+export async function tune(name: string, kind: string, seed = "") {
+  const get = async () => ((await call<Song[]>("station", { kind, seed })).data ?? []).map(asTrack), first = await get(); if (!first.length) return "Nothing to play on that one yet.";
+  usePlayer.getState().play(first, 0, { name, more: get }); return "";
+}
+const MINE: [string, string, string, LucideIcon][] = [["all", "Musi Mix", "Everything, shuffled", Shuffle], ["new", "Fresh this month", "Songs from the last 30 days", Sparkles], ["rare", "Hidden gems", "Artists with under 50 followers", Gem], ["following", "People you follow", "Only artists you’ve picked", UsersRound], ["liked", "Songs you love", "Everything you’ve liked", Heart], ["town", "Your town", "Artists from where you are", MapPin]];
+export default function Stations() {
+  const { data: d, note } = useCall<Info>("stations"), [say, setSay] = useState(""), [busy, setBusy] = useState(""), now = usePlayer((s) => s.station?.name ?? ""), on = usePlayer((s) => s.on); if (!d) return <Bones note={note} />;
+  const press = async (name: string, kind: string, seed = "") => { if (now === name) return usePlayer.getState().toggle(); setBusy(name); setSay(await tune(name, kind, seed)); setBusy(""); }, icon = (name: string) => (now === name && on ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} className="ml-0.5" />);
+  const mine = MINE.filter(([k]) => d[k as "all"]), genres = Object.entries(d.genres).sort((a, b) => b[1] - a[1]);
+  if (!d.all) return <div className="glass p-8 text-center"><Antenna size={34} className="mx-auto text-purple" /><p className="mt-3 text-lg font-semibold">Nobody’s shared a song yet</p><p className="text-slate-300">Post yours and you’ll be the first thing on the radio.</p></div>;
+  return <div className="space-y-8"><p className="text-slate-300">Non-stop music made by people on Musi. Nobody can pay to be played.</p><p role="status" className="empty:hidden">{say}</p>
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">{mine.map(([k, n, about, Icon]) => <li key={k}><button aria-label={`${now === n && on ? "Pause" : "Play"} ${n}`} disabled={busy === n} onClick={() => press(n, k)} className={`press relative flex h-full min-h-36 w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-left ring-1 ${now === n ? "ring-2 ring-purple" : "ring-white/10"}`}><Score id={`station-${k}`} on={now === n && on} className="absolute inset-0 h-full w-full opacity-60" /><span className="absolute inset-0 bg-gradient-to-t from-black/80 to-black/10" /><span className="relative flex items-center justify-between"><Icon size={22} /><span className="grid h-10 w-10 place-items-center rounded-full bg-purple">{icon(n)}</span></span><span className="relative"><b className="block text-lg leading-tight">{n}</b><span className="text-sm text-slate-200">{about}</span></span></button></li>)}</ul>
+    {!!d.artists.length && <section className="space-y-3"><h2 className="text-xl">Artist stations</h2><p className="text-slate-400">Starts with them, then people who sound like them or share their fans.</p><ul className="snap">{d.artists.map((a) => { const n = `${a.name} radio`; return <li key={a.id} className="w-28 text-center"><button aria-label={`${now === n && on ? "Pause" : "Play"} ${n}`} onClick={() => press(n, "artist", a.id)} className="press block w-full"><span className={`relative mx-auto block w-fit rounded-full ring-2 ring-offset-4 ring-offset-[#07050c] ${now === n ? "ring-purple" : "ring-white/15"}`}><Avatar src={a.avatar || undefined} name={a.name} className="h-24 w-24 text-3xl" /><span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-purple text-white">{icon(n)}</span></span><b className="mt-3.5 block truncate font-semibold">{a.name}</b></button></li>; })}</ul></section>}
+    {!!genres.length && <section className="space-y-3"><h2 className="text-xl">By genre</h2><div className="flex flex-wrap gap-2">{genres.map(([g]) => { const n = `${g} radio`; return <button key={g} aria-pressed={now === n} onClick={() => press(n, "genre", g)} className="chip !px-4 !py-2.5 font-semibold">{now === n && on ? <Pause size={15} fill="currentColor" strokeWidth={0} /> : <Play size={15} fill="currentColor" strokeWidth={0} />}{g}</button>; })}</div></section>}</div>;
+}

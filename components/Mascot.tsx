@@ -9,7 +9,7 @@ export default function Mascot() {
   const [step, setStep] = useState(0), [help, setHelp] = useState(false), [q, setQ] = useState("");
   const [voice, setVoice] = useState(true), [volume, setVolume] = useState(0.8), [again, setAgain] = useState(0), [paused, setPaused] = useState(false);
   const guide = topic ? GUIDES[topic] : null, line = guide?.steps[step];
-  useEffect(() => { try { if (user && !localStorage.getItem(`musi-tour-${user}`)) open("welcome"); } catch {} }, [user]);
+  useEffect(() => { const t = setTimeout(() => { try { if (user && !document.querySelector("[data-hello]") && !localStorage.getItem(`musi-tour-${user}`)) open("welcome"); } catch {} }, 2500); return () => clearTimeout(t); }, [user]);
   useEffect(() => { setStep(0); setPaused(false); setHelp(false); }, [topic]);
   // Musi's lines are recorded, so the voice is the same friendly one on every computer. Make them again with scripts/voice.py.
   const sound = useRef<HTMLAudioElement | null>(null);
