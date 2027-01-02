@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AudioLines, Camera, CalendarPlus, MicVocal, PenLine, Plus, Radio, X } from "lucide-react";
 import { useStories } from "@/lib/stories";
-const MAKE = [["post", "Post", "Words, photo, video or song", PenLine], ["story", "Story", "Gone in 24 hours", Camera], ["/live", "Go live", "Play to whoever’s on", Radio], ["/sing", "Sing", "Pick a karaoke song", MicVocal], ["/gigs", "List a gig", "Put your show on the map", CalendarPlus], ["/collaborate", "Start a collab", "Find who your song’s missing", AudioLines]] as const;
+const MAKE = [["post", "Post", "Words, photo, video or song", PenLine], ["story", "Story", "Gone in 24 hours", Camera], ["/live?go=1", "Go live", "Play to whoever’s on", Radio], ["/sing", "Sing", "Pick a karaoke song", MicVocal], ["/gigs", "List a gig", "Put your show on the map", CalendarPlus], ["/collaborate", "Start a collab", "Find who your song’s missing", AudioLines]] as const;
 // Opens Community with the cursor ready in the post box.
 export const newPost = (router: { push: (u: string) => void }) => { router.push("/community"); let n = 0; const t = setInterval(() => { const a = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="New post"]'); if (a) { a.scrollIntoView({ block: "center" }); a.focus(); } if (a || ++n > 30) clearInterval(t); }, 100); };
 // One button for everything you can make.
