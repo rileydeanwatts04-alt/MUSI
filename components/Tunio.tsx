@@ -23,7 +23,7 @@ export default function Tunio() {
   };
   return (
     <section aria-labelledby="tunio" className="space-y-5 rounded-2xl bg-[#5b21b6] p-6 sm:p-9">
-      <div className="space-y-2"><p className="flex w-fit items-center gap-2 rounded-lg bg-amber-300 px-4 py-2 font-bold text-[#2b1500]"><Handshake size={18} />Official Musi partner</p><h1 id="tunio" className="max-w-xl text-3xl font-extrabold sm:text-4xl">Tunio is our studio partner</h1><p className="max-w-xl text-lg text-white/85">Make your song in their incredible free studio, then upload it here and share it with the world.</p></div>
+      <div className="space-y-2"><p className="flex w-fit items-center gap-2 rounded-lg bg-amber-300 px-4 py-2 font-bold text-[#2b1500]"><Handshake size={18} />Official Musi partner</p><h1 id="tunio" className="pt-1 text-2xl font-bold"><img src="/tunio-logo.png" alt="Tunio" width={1000} height={368} className="mb-2 h-auto w-56 sm:w-72" />is our studio partner</h1><p className="max-w-xl text-lg text-white/85">Make your song in their incredible free studio, then upload it here and share it with the world.</p></div>
       <video controls playsInline preload="none" poster="/tunio.jpg" src="/tunio.mp4" aria-label="Video: Musi and Tunio are partners" className="aspect-video w-full rounded-3xl bg-black" onPlay={() => document.querySelectorAll("audio").forEach((a) => a.pause())} />
       <div className="grid gap-4 md:grid-cols-2">
         <InstallTunio />
