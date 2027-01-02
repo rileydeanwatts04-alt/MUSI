@@ -1,5 +1,6 @@
 "use client";
 import { isStill } from "@/lib/access";
+import Trailer from "@/components/Trailer";
 import { useEffect, useRef, useState } from "react";
 
 const NOTES = ["♪", "♫", "♩", "♬"], LENGTH = 4300;
@@ -14,12 +15,14 @@ function chime(c: AudioContext) {
 // Plays once each time Musi is opened.
 export default function Intro() {
   // "" gets the sound ready, "tap" waits for a touch, "go" plays. Phones won't allow any sound until the screen's been touched.
-  const [on, setOn] = useState(true), [leaving, setLeaving] = useState(false), [step, setStep] = useState<"" | "tap" | "go">(""), sound = useRef<AudioContext | null>(null), begun = useRef(false);
+  const [film, setFilm] = useState(false), [on, setOn] = useState(true), [leaving, setLeaving] = useState(false), [step, setStep] = useState<"" | "tap" | "go">(""), sound = useRef<AudioContext | null>(null), begun = useRef(false);
   const quiet = () => { sound.current?.close().catch(() => {}); sound.current = null; }, done = () => { begun.current = true; try { sessionStorage.setItem("musi-intro", "1"); } catch {} setOn(false); quiet(); };
   const begin = () => { if (begun.current) return; begun.current = true; try { if (sound.current?.state === "running") chime(sound.current); } catch { /* no sound here */ } setStep("go"); };
   const touch = () => { if (begun.current || step !== "tap") return; const c = sound.current; if (!c) return begin(); Promise.race([c.resume(), new Promise((r) => setTimeout(r, 400))]).catch(() => {}).then(begin); };
   useEffect(() => {
     try { if (sessionStorage.getItem("musi-intro")) return setOn(false); } catch {}
+    // The very first time Musi opens on this device, the trailer plays. After that it’s the short intro.
+    try { if (!localStorage.getItem("musi-trailer") && !isStill() && !/^\/(update|scan)/.test(location.pathname.replace(/^\/MUSI\/app/, ""))) { localStorage.setItem("musi-trailer", "1"); setFilm(true); return; } } catch {}
     begun.current = false; try { sound.current = new AudioContext(); } catch { /* no sound here */ } const c = sound.current; let wait: ReturnType<typeof setTimeout>;
     // Starts by itself as soon as sound is allowed. If it still isn't, phones ask for a tap and computers carry on.
     const look = () => { if (c?.state === "running") begin(); }; c?.addEventListener("statechange", look); look();
@@ -28,6 +31,7 @@ export default function Intro() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (step !== "go") return; const still = isStill(), a = setTimeout(() => setLeaving(true), still ? 1000 : LENGTH - 700), b = setTimeout(done, still ? 1700 : LENGTH); return () => { clearTimeout(a); clearTimeout(b); }; }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!on) return null;
+  if (film) return <Trailer first onDone={done} />;
   if (step !== "go") return <div role="dialog" aria-label="Musi intro" data-sfx="" className="intro cursor-pointer" onClick={touch}><div className={`absolute inset-0 flex flex-col items-center justify-center gap-10 ${step ? "" : "invisible"}`}><img src="/wordmark.png" alt="Musi" className="w-52" /><button autoFocus className="animate-pulse rounded-lg bg-purple px-10 py-4 text-lg font-bold">Tap to start</button></div></div>;
   return (
     <div role="dialog" aria-label="Musi intro" data-sfx="" className={`intro ${leaving ? "leaving" : ""}`}>
